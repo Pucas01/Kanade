@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-68 -68 1220 1220" width="512" height="512">
+<title>Kanade</title>
+<defs>
+<linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="0" y1="-68" x2="0" y2="1152" gradientTransform="rotate(-35 542 541)">
+<stop offset="0" stop-color="#8FBBFF"/>
+<stop offset="1" stop-color="#4C78DE"/>
+</linearGradient>
+<linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="-68" x2="0" y2="1152" gradientTransform="translate(542 541) scale(0.763359) translate(-542 -541) rotate(-35 542 541)">
+<stop offset="0" stop-color="#8FBBFF"/>
+<stop offset="1" stop-color="#4C78DE"/>
+</linearGradient>
+</defs>
+<g transform="rotate(35 542 541)">
+<path d="M898.1 56.9A601 601 0 1 1 373.0 -35.7Q386.4 -39.5 390.1 -26.0L401.5 16.5Q405.1 30.0 391.6 33.8A529 529 0 1 0 856.8 115.8Q845.4 107.7 853.5 96.2L878.7 60.2Q886.7 48.7 898.1 56.9Z" fill="url(#gr)"/>
+<g fill="url(#gb)" transform="translate(542 541) scale(1.31) translate(-542 -541)">
+<path d="M135.0 539.5Q108.0 510.0 135.3 480.7L357.7 242.3Q385.0 213.0 413.9 240.7L559.0 379.6Q572.0 392.0 559.4 404.8L497.8 467.2Q495.0 470.0 491.3 468.5L329.4 403.0Q322.0 400.0 326.8 406.4L430.2 542.6Q432.0 545.0 430.4 547.5L354.3 665.3Q350.0 672.0 357.0 668.0L477.4 599.5Q480.0 598.0 482.6 599.4L661.0 696.2Q668.0 700.0 663.6 693.3L550.2 523.3Q548.0 520.0 550.9 517.2L730.6 341.0Q752.0 320.0 773.6 340.8L946.2 507.2Q975.0 535.0 945.8 562.3L486.8 991.8Q478.0 1000.0 478.0 988.0L478.0 933.0Q478.0 915.0 465.9 901.7Z"/>
+<path d="M523.9 132.6Q522.0 128.0 526.5 125.8L609.5 84.2Q614.0 82.0 613.4 87.0L588.6 283.0Q588.0 288.0 586.1 283.4Z"/>
+<path d="M654.6 239.0Q655.0 235.0 658.1 237.5L698.9 269.5Q702.0 272.0 699.4 275.1L647.6 336.9Q645.0 340.0 645.4 336.0Z"/>
+</g>
+</g>
+</svg>
