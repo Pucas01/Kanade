@@ -551,7 +551,7 @@ void Backend::playCover(const QVariantMap &item) {
     if(!error.isEmpty()){notifyError(error);return;}
     const auto songs=playable(rows);
     if(songs.isEmpty()){emit toast("No playable songs in this collection");return;}
-    invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));setPlayOrigin(snapshot());playAt(0);
+    invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));setPlayOrigin({});playAt(0);
   };
   if(kind=="local-album" || kind=="local-artist"){finish(localGroupRows(item),{});return;}
   if(kind=="local"){
@@ -2708,7 +2708,7 @@ void Backend::playGroup(const QString &key,bool folders) {
     if(group==key)songs.append(t);
   }
   songs=playable(songs);if(songs.isEmpty())return;
-  invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));playAt(0);
+  invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));setPlayOrigin(snapshot());playAt(0);
 }
 
 
