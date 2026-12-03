@@ -74,6 +74,7 @@ MDialog {
             }
 
             ScrollView {
+                MSmoothWheel {}
                 id: scroll
 
                 objectName: "smartScroll"

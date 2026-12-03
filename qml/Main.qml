@@ -266,13 +266,25 @@ ApplicationWindow {
     property real coverDetailsOpacity: coverFlying?0:1
     Behavior on coverDetailsOpacity { id:coverDetailsFadeBehavior; NumberAnimation { objectName:"coverDetailsFadeMotion"; duration: app.motion?Theme.springFastEffectsMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springFastEffects } }
     property point flightGlobal: Qt.point(0,0)
-    function cancelCoverFlight() {coverFlightAnimation.stop();flightSettle.stop();coverFlying=false;flyingCover.url="";}
+    function resetFlyingShape() {
+        coverEnter.stop();coverExit.stop();coverRadiusMotion.stop();
+        flyingCover.shape="";flyingCover.toShape="";flyingCover.morph=0;flyingCover.cornerMix=0;flyingCover.startShape="";flyingCover.targetShape="";
+        flyingCover.radius=Qt.binding(()=>flyingCover.freeRadius);
+    }
+    function finishCoverFlight() {coverFlying=false;flyingCover.url="";resetFlyingShape();}
+    function cancelCoverFlight() {coverFlightAnimation.stop();flightSettle.stop();coverFlying=false;flyingCover.url="";resetFlyingShape();}
+    function settleCoverFlight() {Qt.callLater(()=>{if(coverFlying && !coverFlightAnimation.running && !coverRadiusMotion.running && !coverEnter.running && !coverExit.running)finishCoverFlight();});}
     function prepareCoverFlight(source) {
         cancelCoverFlight();
         if(!app.motion || !source || !source.visible || !app.current.art || !window.visible || window.visibility===Window.Minimized)return;
         flightGlobal=source.mapToGlobal(0,0);
         const at=source.mapToItem(window.contentItem,0,0);
-        flyingCover.x=at.x;flyingCover.y=at.y;flyingCover.width=source.width;flyingCover.height=source.height;flyingCover.radius=source.radius || 12;
+        flyingCover.x=at.x;flyingCover.y=at.y;flyingCover.width=source.width;flyingCover.height=source.height;flyingCover.freeRadius=source.radius || 12;
+        flyingCover.startShape=source.shape || "";
+        if(flyingCover.startShape){
+            flyingCover.shape=flyingCover.startShape;flyingCover.toShape="square";flyingCover.morph=0;flyingCover.cornerMix=1;
+            flyingCover.radius=Qt.binding(()=>flyingCover.rectRadius+(0.3*flyingCover.width-flyingCover.rectRadius)*flyingCover.cornerMix);
+        }
         flyingCover.url=app.current.art;coverFlying=true;
     }
     Timer {
@@ -284,13 +296,50 @@ ApplicationWindow {
             const start=window.contentItem.mapFromGlobal(window.flightGlobal.x,window.flightGlobal.y);
             const end=target.mapToItem(window.contentItem,0,0);
             flyingCover.x=start.x;flyingCover.y=start.y;
-            flyingCover.endX=end.x;flyingCover.endY=end.y;flyingCover.endWidth=target.width;flyingCover.endHeight=target.height;flyingCover.endRadius=target.radius;
-            coverFlightAnimation.start();
+            flyingCover.endX=end.x;flyingCover.endY=end.y;flyingCover.endWidth=target.width;flyingCover.endHeight=target.height;
+            flyingCover.targetShape=target.shape || "";
+            flyingCover.endRadius=target.radius;
+            if(flyingCover.startShape){
+                flyingCover.rectRadius=target.radius;
+                coverFlightAnimation.start();coverExit.start();
+            }else if(flyingCover.targetShape){
+                flyingCover.rectRadius=flyingCover.freeRadius;
+                flyingCover.radius=Qt.binding(()=>flyingCover.rectRadius+(0.3*flyingCover.width-flyingCover.rectRadius)*flyingCover.cornerMix);
+                coverFlightAnimation.start();coverEnter.start();
+            }else{
+                coverFlightAnimation.start();coverRadiusMotion.start();
+            }
         }
     }
     Artwork {
         id: flyingCover; objectName: "flyingArtwork"; z: 80; visible: window.coverFlying; pixels: 800; fit:app.currentArtworkFit
         property real endX: 0; property real endY: 0; property real endWidth: 0; property real endHeight: 0; property real endRadius: 0
+        property string startShape: ""; property string targetShape: ""
+        property real freeRadius: 12; property real rectRadius: 12; property real cornerMix: 0
+        radius: freeRadius
+    }
+    NumberAnimation {
+        id: coverRadiusMotion
+        objectName: "coverRadiusMotion"
+        target: flyingCover; property: "freeRadius"; to: flyingCover.endRadius
+        duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial
+        onFinished: window.settleCoverFlight()
+    }
+    SequentialAnimation {
+        id: coverEnter
+        objectName: "coverEnterMorph"
+        NumberAnimation { target: flyingCover; property: "cornerMix"; from: 0; to: 1; duration: Theme.springFastSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springFastSpatial }
+        ScriptAction { script: {flyingCover.shape="square";flyingCover.toShape=flyingCover.targetShape;flyingCover.morph=0;} }
+        NumberAnimation { target: flyingCover; property: "morph"; from: 0; to: 1; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
+        onFinished: window.settleCoverFlight()
+    }
+    SequentialAnimation {
+        id: coverExit
+        objectName: "coverExitMorph"
+        NumberAnimation { target: flyingCover; property: "morph"; from: 0; to: 1; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
+        ScriptAction { script: {flyingCover.shape="";flyingCover.toShape="";flyingCover.morph=0;} }
+        NumberAnimation { target: flyingCover; property: "cornerMix"; from: 1; to: 0; duration: Theme.springFastSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springFastSpatial }
+        onFinished: window.settleCoverFlight()
     }
     ParallelAnimation {
         id: coverFlightAnimation
@@ -299,8 +348,7 @@ ApplicationWindow {
         NumberAnimation { target: flyingCover; property: "y"; to: flyingCover.endY; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
         NumberAnimation { target: flyingCover; property: "width"; to: flyingCover.endWidth; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
         NumberAnimation { target: flyingCover; property: "height"; to: flyingCover.endHeight; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
-        NumberAnimation { target: flyingCover; property: "radius"; to: flyingCover.endRadius; duration: Theme.springSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial }
-        onFinished: {window.coverFlying=false;flyingCover.url="";}
+        onFinished: window.settleCoverFlight()
     }
     Connections { target: app; function onSettingsChanged(){if(!app.motion)window.cancelCoverFlight();} }
     function toggleImmersive() {
@@ -392,6 +440,7 @@ ApplicationWindow {
     }
     Connections { target: window; function onActiveFocusItemChanged(){window.revealFocus(window.activeFocusItem);Qt.callLater(window.revealFocus,window.activeFocusItem);} }
     NavigationTransition { id: destinationTransition; objectName: "destinationTransition"; target: contentColumn }
+    readonly property bool navigating: tabTransition.active || destinationTransition.active
     NavigationTransition { id: tabTransition; objectName: "tabTransition"; target: contentBody }
     readonly property var libraryOrder: ["favorites","playlists","youtube","files","local-albums","local-artists","mixes","history","server"]
     readonly property bool compactWindow: !atLeastMedium
@@ -679,7 +728,7 @@ ApplicationWindow {
                         }
                     }
                 }
-                Item { Layout.preferredWidth: contentRow.listDetail ? 24 : 0; Layout.fillHeight: true; visible: contentRow.listDetail }
+                Item { Layout.preferredWidth: 24 * Math.min(1, listPane.Layout.preferredWidth / 360); Layout.fillHeight: true; visible: Layout.preferredWidth > 0.5 }
                 Rectangle {
                     id: content
                     objectName: "detailPane"
@@ -808,6 +857,7 @@ ApplicationWindow {
                             }
                         }
                         Flickable {
+                            MSmoothWheel {}
                             objectName: "searchFilters"
                             visible: app.page==="search"; Layout.fillWidth: true
                             Layout.preferredHeight: filterRow.implicitHeight
@@ -1130,15 +1180,16 @@ ApplicationWindow {
                     }
                     Connections { target: app
                         property string previousMode:""
-                        function onPresentationChanged(){if(previousMode!==app.viewMode){previousMode=app.viewMode;if(window.uiActive && !app.busy)entrance.restart();}}
-                        function onCatalogChanged(){previousMode=app.viewMode;if(!app.busy && !window.albumFlying)entrance.restart();}
+                        function onPresentationChanged(){if(previousMode!==app.viewMode){previousMode=app.viewMode;if(window.uiActive && !app.busy && !window.navigating)entrance.restart();}}
+                        function onCatalogChanged(){previousMode=app.viewMode;if(!app.busy && !window.albumFlying && !window.navigating)entrance.restart();}
                     }
-                    NumberAnimation { id: entrance; target: content; property: "opacity"; from: app.motion?0.5:1; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve }
+                    NumberAnimation { id: entrance; target: contentColumn; property: "opacity"; from: app.motion?0.5:1; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve }
                 }
                 Item {
                     id: panelGrip; objectName: "panelResizeHandle"
-                    visible: !!window.side && !window.sheetMode
-                    Layout.preferredWidth: 24; Layout.fillHeight: true
+                    visible: Layout.preferredWidth > 0.5
+                    opacity: Layout.preferredWidth / 24
+                    Layout.preferredWidth: window.sheetMode ? 0 : 24 * Math.min(1, sidePanel.revealWidth / 320); Layout.fillHeight: true
                     activeFocusOnTab: true; Accessible.role: Accessible.Grip; Accessible.name: "Resize side panel"
                     Keys.onLeftPressed: geometry.panelWidth=Math.min(window.width-560,sidePanel.chosenWidth+24)
                     Keys.onRightPressed: geometry.panelWidth=Math.max(320,sidePanel.chosenWidth-24)
@@ -1188,7 +1239,7 @@ ApplicationWindow {
                 objectName: "playbackBar"
                 Accessible.role: Accessible.Pane
                 Accessible.name: "Playback"
-                Layout.fillWidth: true; Layout.preferredHeight: playerLayout.twoRow ? 136 : 112; color: window.washed(Theme.container); radius: Theme.shapeExtraLarge
+                Layout.fillWidth: true; Layout.preferredHeight: playerLayout.twoRow ? 144 : 120; color: window.washed(Theme.container); radius: Theme.shapeExtraLarge
                 Item {
                     id: playerLayout
                     objectName: "playerLayout"
@@ -1247,7 +1298,7 @@ ApplicationWindow {
                         id: playerTransport
                         objectName: "playerTransport"
                         x: playerLayout.twoRow ? playerLayout.leftWidth+16 : (playerLayout.width-width)/2
-                        y: playerLayout.twoRow ? 8 : 6
+                        y: playerLayout.twoRow ? 8 : 0
                         width: playerLayout.transportWidth; height: 72
                         RowLayout {
                             anchors.centerIn: parent; spacing: 6
@@ -1269,9 +1320,9 @@ ApplicationWindow {
                         id: playerSeekRow
                         objectName: "playerSeekRow"
                         x: playerLayout.twoRow ? 0 : playerTransport.x
-                        y: playerLayout.twoRow ? 96 : 78
+                        y: playerLayout.twoRow ? 94 : 68
                         width: playerLayout.twoRow ? playerLayout.width : playerTransport.width
-                        height: 28; spacing: 12
+                        height: 44; spacing: 12
                         SungText { font.features: {"tnum": 1}; text: app.formatTime(app.position); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34 }
                         SeekBar { Layout.fillWidth: true; Layout.minimumWidth: 120; objectName: "seekBar" }
                         SungText { font.features: {"tnum": 1}; text: app.formatTime(app.duration); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight }
@@ -1321,7 +1372,7 @@ ApplicationWindow {
                                 ]
                             }
                             MButton {id:outputButton;objectName:"playerOutputButton";symbol:"speaker";tip:"Audio output · "+app.audioDeviceName;selected:outputPicker.visible;visible:playerLayout.showOutput;onClicked:outputPicker.showAt(outputButton)}
-                            VolumeControl {id:volumeControl;showSlider:window.width>=1160;visible:playerLayout.showVolume}
+                            VolumeControl {id:volumeControl;showSlider:window.width>=1280;visible:playerLayout.showVolume}
                         }
                     }
                 }
@@ -1411,6 +1462,7 @@ ApplicationWindow {
                 MElevation { anchors.fill: parent; radius: parent.radius; level: 3 }
             }
             contentItem: ListView {
+                MSmoothWheel {}
                 id: suggestionList; objectName: "suggestionList"; clip: true; model: searchField.suggestions; currentIndex: searchField.highlighted
                 ScrollBar.vertical: MScrollBar {}
                 delegate: Item {
@@ -1527,16 +1579,16 @@ ApplicationWindow {
         objectName: "miniPlayerButton"; symbol: "mini"; tip: "Mini player · Ctrl+M"
         parent: window.railShowing ? navigationRail.miniHost : topBarMiniHost
         anchors.fill: parent
-        text: window.railShowing && navigationRail.expanded ? "Mini player" : ""
-        leftAligned: window.railShowing && navigationRail.expanded
+        text: window.railShowing && navigationRail.expansion > 0.55 ? "Mini player" : ""
+        leftAligned: window.railShowing && navigationRail.expansion > 0.55
         onClicked: window.openMiniPlayer()
     }
     MButton {
         objectName: "settingsButton"; symbol: "settings"; tip: "Settings"
         parent: window.railShowing ? navigationRail.settingsHost : topBarSettingsHost
         anchors.fill: parent
-        text: window.railShowing && navigationRail.expanded ? "Settings" : ""
-        leftAligned: window.railShowing && navigationRail.expanded
+        text: window.railShowing && navigationRail.expansion > 0.55 ? "Settings" : ""
+        leftAligned: window.railShowing && navigationRail.expansion > 0.55
         onClicked: settingsDialog.open()
     }
     Component {
@@ -1623,6 +1675,7 @@ ApplicationWindow {
     Component {
         id: nowPanel
         ScrollView {
+            MSmoothWheel {}
             id: nowScroll
             contentWidth: availableWidth; clip: true
             ColumnLayout {
@@ -1734,6 +1787,7 @@ ApplicationWindow {
         ColumnLayout {
             anchors.fill: parent; spacing: 12
             ListView {
+                MSmoothWheel {}
                 objectName: "musicFoldersList"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                 model: musicFoldersDialog.visible?app.musicFolders:[]; reuseItems: true
                 ScrollBar.vertical: MScrollBar {}
@@ -1818,6 +1872,7 @@ ApplicationWindow {
                     MButton { symbol: "refresh"; busy: app.cleanupBusy; tip: "Check again"; enabled: !app.cleanupBusy&&!app.importingLocal; onClicked: app.inspectPlaylist(cleanupDialog.playlistId) }
                 }
                 ListView {
+                    MSmoothWheel {}
                     objectName: "cleanupList"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; reuseItems: true; spacing: 4
                     model: app.cleanupItems
                     ScrollBar.vertical: MScrollBar {}
@@ -1865,7 +1920,7 @@ ApplicationWindow {
             sourceComponent: Component {
         ColumnLayout {
             anchors.fill: parent
-            ListView { objectName: "playlistChoices"; Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Math.min(52,app.playlists.length*52); clip: true; model: app.playlists.filter(p=>!p.smart); delegate: MButton { objectName: "playlistChoice"; required property var modelData; width: ListView.view.width; text: modelData.title; leftAligned: true; onClicked: {const playlistId=modelData.id;addPlaylistDialog.close();window.addPlaylistSelection(playlistId);} } }
+            ListView { MSmoothWheel {} objectName: "playlistChoices"; Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Math.min(52,app.playlists.length*52); clip: true; model: app.playlists.filter(p=>!p.smart); delegate: MButton { objectName: "playlistChoice"; required property var modelData; width: ListView.view.width; text: modelData.title; leftAligned: true; onClicked: {const playlistId=modelData.id;addPlaylistDialog.close();window.addPlaylistSelection(playlistId);} } }
             MButton { Layout.fillWidth: true; text: "Server playlist…"; visible: app.server.connected; onClicked: {addPlaylistDialog.close();serverAddDialog.open()} }
             MButton { Layout.fillWidth: true; text: "New playlist"; symbol: "plus"; tonal: true; onClicked: {addPlaylistDialog.close();window.playlistAction="add";playlistName.clear();playlistDialog.open();} }
         }
@@ -1879,7 +1934,7 @@ ApplicationWindow {
     }
     MDialog {
         id: serverAddDialog; objectName: "serverAddDialog"; anchors.centerIn: parent; width: 380; height: Math.min(window.height-64,420); modal: true; title: "Add to server playlist"; standardButtons: Dialog.Cancel
-        ListView { anchors.fill: parent; clip: true; model: app.server.playlists
+        ListView { MSmoothWheel {} anchors.fill: parent; clip: true; model: app.server.playlists
             delegate: MButton { required property var modelData; width: ListView.view.width; text: modelData.title; leftAligned: true; enabled: !!modelData.editable; onClicked: {app.addServerPlaylist(modelData.remoteId,window.batchItems.length?window.batchItems:[window.menuItem]);serverAddDialog.close()} }
             SungText { anchors.centerIn: parent; visible: app.server.playlists.length===0; text: "Create a playlist in Music server"; color: Theme.muted }
         }
@@ -1959,7 +2014,7 @@ ApplicationWindow {
             MSmoothWheel { flick: settingsScrollView.contentItem }
             ColumnLayout {
                 id: settingsOptions; objectName: "settingsOptions"
-                width: settingsScrollView.availableWidth; spacing: 28
+                x: 16; width: settingsScrollView.availableWidth - 32; spacing: 28
                 ColumnLayout {
                     id: settingsGroup0; objectName:"settingsGroup0"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
@@ -2284,6 +2339,7 @@ ApplicationWindow {
             active: audioDeviceDialog.contentReady
             sourceComponent: Component {
         ListView {
+            MSmoothWheel {}
             anchors.fill: parent; clip: true; spacing: 4; model: app.audioDevices
             ScrollBar.vertical: MScrollBar {}
             delegate: MButton {
@@ -2327,6 +2383,7 @@ ApplicationWindow {
             active: lyricTimingDialog.contentReady
             sourceComponent: Component {
         ScrollView {
+            MSmoothWheel {}
             id: lyricControls; anchors.fill: parent; contentWidth: availableWidth; clip: true
         ColumnLayout {
             width: lyricControls.availableWidth; spacing: 16

@@ -119,6 +119,7 @@ Menu {
     }
 
     contentItem: ListView {
+        MSmoothWheel {}
         implicitHeight: contentHeight
         spacing: 0
         model: menu.contentModel

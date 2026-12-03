@@ -31,6 +31,7 @@ MDialog {
                 spacing: 12
 
                 ListView {
+                    MSmoothWheel {}
                     id: list
 
                     objectName: "homeEditorList"

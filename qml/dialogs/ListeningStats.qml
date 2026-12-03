@@ -64,6 +64,7 @@ MDialog {
     }
 
     Flickable {
+        MSmoothWheel {}
         id: bodyScroll
 
         objectName: "statsScroll"
@@ -204,6 +205,7 @@ MDialog {
             }
 
             ListView {
+                MSmoothWheel {}
                 id: rankings
 
                 objectName: "statsRankingList"

@@ -18,6 +18,15 @@ RowLayout {
         popup.open();
     }
 
+    function toggleMute() {
+        if (app.volume > 0) {
+            previousVolume = app.volume;
+            app.volume = 0;
+        } else {
+            app.volume = previousVolume;
+        }
+    }
+
     spacing: 0
 
     MButton {
@@ -25,142 +34,122 @@ RowLayout {
 
         objectName: control.buttonName
         symbol: app.volume > 0 ? "volume" : "mute"
-        tip: "Volume · " + Math.round(app.volume * 100) + "%"
+        tip: control.showSlider ? (app.volume > 0 ? "Mute" : "Unmute") : "Volume · " + Math.round(app.volume * 100) + "%"
         selected: popup.visible
-        onClicked: control.openFrom(button)
+        onClicked: control.showSlider ? control.toggleMute() : control.openFrom(button)
     }
 
     SeekBar {
         volumeMode: true
         visible: control.showSlider
-        Layout.preferredWidth: 66
+        Layout.preferredWidth: 168
     }
 
     Popup {
         id: popup
 
-        property bool built: false
+        property real bottomY: 0
+        readonly property real expandedHeight: 232
+        readonly property real collapsedHeight: 72
 
-        function apply() {
-            body.item.apply();
+        function place() {
+            const centre = control.anchorItem.mapToItem(parent, control.anchorItem.width / 2, control.anchorItem.height / 2);
+            x = Math.max(12, Math.min(parent.width - width - 12, centre.x - width / 2));
+            bottomY = Math.min(parent.height - 12, centre.y + padding + muteButton.implicitHeight / 2);
         }
 
         objectName: "volumePopup"
         parent: Overlay.overlay
-        width: 264
-        height: 184
-        padding: 16
+        width: 64
+        height: expandedHeight
+        y: bottomY - height
+        padding: 8
         focus: true
-        x: Math.max(12, Math.min(parent.width - width - 12, control.anchorItem.mapToItem(parent, 0, 0).x - width + control.anchorItem.width))
-        y: Math.max(12, Math.min(parent.height - height - 12, control.anchorItem.mapToItem(parent, 0, 0).y - height - 10))
-        onAboutToShow: built = true
-        onOpened: body.item.beginEdit()
+        onAboutToShow: place()
+        onOpened: slider.forceActiveFocus()
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-        Loader {
-            id: body
+        contentItem: ColumnLayout {
+            spacing: 4
+            clip: true
 
-            anchors.fill: parent
-            active: popup.built
+            SungText {
+                objectName: "volumePercentLabel"
+                Layout.alignment: Qt.AlignHCenter
+                text: Math.round(app.volume * 100)
+                color: Theme.muted
+                font.pixelSize: Theme.labelMedium
+                labelRole: true
+            }
 
-            sourceComponent: ColumnLayout {
-                function beginEdit() {
-                    percent.text = String(Math.round(app.volume * 100));
-                    percent.forceActiveFocus();
-                    percent.selectAll();
-                }
+            Slider {
+                id: slider
 
-                function apply() {
-                    if (percent.acceptableInput) {
-                        app.volume = Number(percent.text) / 100;
-                        popup.close();
-                    }
-                }
+                objectName: control.sliderName
+                Layout.alignment: Qt.AlignHCenter
+                Layout.fillHeight: true
+                implicitWidth: Theme.sliderHandleHeight.xsmall
+                orientation: Qt.Vertical
+                from: 0
+                to: 1
+                stepSize: app.volumeStep / 100
+                value: app.volume
+                wheelEnabled: true
+                Accessible.name: "Volume"
+                onMoved: app.volume = value
 
-                anchors.fill: parent
-                spacing: 8
+                background: Item {
+                    x: slider.leftPadding + (slider.availableWidth - width) / 2
+                    y: slider.topPadding
+                    width: 16
+                    height: slider.availableHeight
 
-                RowLayout {
-                    Layout.fillWidth: true
-
-                    SungText {
-                        heading: true
-                        text: "Volume"
-                        Layout.fillWidth: true
-                        font.pixelSize: Theme.titleMedium
-                        typeRole: "titleMedium"
-                    }
-
-                    MTextField {
-                        id: percent
-
-                        objectName: "volumePercent"
-                        Layout.preferredWidth: 72
-                        implicitHeight: 40
-                        topPadding: 10
-                        bottomPadding: 10
-                        maximumLength: 3
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        Accessible.name: "Volume percent"
-                        onAccepted: popup.apply()
-
-                        validator: IntValidator {
-                            bottom: 0
-                            top: 100
-                        }
-
+                    Rectangle {
+                        width: parent.width
+                        height: Math.max(0, slider.handle.y - slider.topPadding - Theme.sliderGap)
+                        radius: Theme.shapeFull(width)
+                        bottomLeftRadius: 2
+                        bottomRightRadius: 2
+                        color: Theme.secondaryContainer
                     }
 
-                    SungText {
-                        text: "%"
-                        color: Theme.muted
+                    Rectangle {
+                        y: Math.min(parent.height, slider.handle.y - slider.topPadding + slider.handle.height + Theme.sliderGap)
+                        width: parent.width
+                        height: parent.height - y
+                        radius: Theme.shapeFull(width)
+                        topLeftRadius: 2
+                        topRightRadius: 2
+                        color: Theme.primary
                     }
 
                 }
 
-                SeekBar {
-                    objectName: control.sliderName
-                    volumeMode: true
-                    Layout.fillWidth: true
-                    onMoved: percent.text = String(Math.round(value * 100))
+                handle: Rectangle {
+                    x: slider.leftPadding + (slider.availableWidth - width) / 2
+                    y: slider.topPadding + slider.visualPosition * (slider.availableHeight - height)
+                    width: Theme.sliderHandleHeight.xsmall
+                    height: slider.pressed ? Theme.sliderHandlePressed : Theme.sliderHandle
+                    radius: height / 2
+                    color: Theme.primary
                 }
 
-                RowLayout {
-                    Layout.fillWidth: true
+            }
 
-                    MButton {
-                        objectName: "volumeMute"
-                        text: app.volume > 0 ? "Mute" : "Unmute"
-                        onClicked: {
-                            if (app.volume > 0) {
-                                control.previousVolume = app.volume;
-                                app.volume = 0;
-                            } else {
-                                app.volume = control.previousVolume;
-                            }
-                            percent.text = String(Math.round(app.volume * 100));
-                        }
-                    }
+            MButton {
+                id: muteButton
 
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    MButton {
-                        objectName: "volumeApply"
-                        text: "Apply"
-                        enabled: percent.acceptableInput
-                        onClicked: popup.apply()
-                    }
-
-                }
-
+                objectName: "volumeMute"
+                Layout.alignment: Qt.AlignHCenter
+                symbol: app.volume > 0 ? "volume" : "mute"
+                tip: app.volume > 0 ? "Mute" : "Unmute"
+                onClicked: control.toggleMute()
             }
 
         }
 
         background: Rectangle {
-            radius: Theme.shapeExtraLarge
+            radius: Theme.shapeFull(width)
             color: Theme.high
 
             MElevation {
@@ -172,24 +161,47 @@ RowLayout {
         }
 
         enter: Transition {
-            NumberAnimation {
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Theme.enterDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.enterCurve
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "height"
+                    from: popup.collapsedHeight
+                    to: popup.expandedHeight
+                    duration: Theme.springSpatialMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springSpatial
+                }
+
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Theme.springFastEffectsMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springFastEffects
+                }
+
             }
 
         }
 
         exit: Transition {
-            NumberAnimation {
-                property: "opacity"
-                to: 0
-                duration: Theme.exitDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.exitCurve
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "height"
+                    to: popup.collapsedHeight
+                    duration: Theme.springFastSpatialMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springFastSpatial
+                }
+
+                NumberAnimation {
+                    property: "opacity"
+                    to: 0
+                    duration: Theme.springFastEffectsMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.springFastEffects
+                }
+
             }
 
         }

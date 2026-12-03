@@ -69,7 +69,16 @@ Item {
     }
 
     objectName: "smoothWheel"
-    parent: flick
+    onFlickChanged: if (flick) parent = flick
+    Component.onCompleted: {
+        if (flick)
+            return ;
+        let candidate = parent
+        while (candidate && !("flickableDirection" in candidate))
+            candidate = candidate.parent
+        if (candidate)
+            flick = candidate
+    }
     x: 0
     y: 0
     width: flick ? flick.width : 0
@@ -101,12 +110,13 @@ Item {
 
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: (event) => {
-            if (event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0) {
+            const notchesY = event.angleDelta.y / 120;
+            const notchesX = event.angleDelta.x / 120;
+            const notched = Number.isInteger(notchesY) && Number.isInteger(notchesX) && (notchesY !== 0 || notchesX !== 0);
+            if (!notched && (event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0)) {
                 event.accepted = root.moveNow(event.pixelDelta.y, event.pixelDelta.x);
                 return ;
             }
-            const notchesY = event.angleDelta.y / 120;
-            const notchesX = event.angleDelta.x / 120;
             const shifted = (event.modifiers & Qt.ShiftModifier) && notchesX === 0;
             event.accepted = shifted ? root.glideBy(0, notchesY * root.step) : root.glideBy(notchesY * root.step, notchesX * root.step);
         }

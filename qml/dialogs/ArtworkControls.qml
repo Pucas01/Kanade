@@ -26,6 +26,7 @@ MDialog {
 
         sourceComponent: Component {
             ScrollView {
+                MSmoothWheel {}
                 implicitHeight: bodyColumn.implicitHeight
                 contentWidth: availableWidth
                 clip: true

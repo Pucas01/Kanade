@@ -174,6 +174,7 @@ Item {
     }
 
     ListView {
+        MSmoothWheel {}
         id: lyricResults
 
         objectName: "lyricSearchResults"
@@ -298,6 +299,7 @@ Item {
     }
 
     ListView {
+        MSmoothWheel {}
         id: liveLyrics
 
         readonly property bool reading: lyricPane.readingY >= 0
@@ -607,6 +609,7 @@ Item {
     }
 
     ScrollView {
+        MSmoothWheel {}
         id: lyricsScroll
 
         anchors.fill: parent

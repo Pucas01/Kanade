@@ -16,6 +16,7 @@ MDialog {
     scrollSource: shortcuts
 
     contentItem: ListView {
+        MSmoothWheel {}
         id: shortcuts
 
         objectName: "shortcutList"

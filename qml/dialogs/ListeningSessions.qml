@@ -68,6 +68,7 @@ MDialog {
                     }
 
                     ListView {
+                        MSmoothWheel {}
                         id: list
 
                         objectName: "sessionsList"

@@ -6,9 +6,11 @@ MButton {
 
     trailingSymbol: opens ? "chevron" : ""
     leftAligned: true
-    contentInset: 0
+    contentInset: 16
     labelSize: Theme.bodyLarge
     labelTypeRole: "bodyLarge"
     Layout.fillWidth: true
+    Layout.leftMargin: -16
+    Layout.rightMargin: -16
     Layout.minimumWidth: 0
 }

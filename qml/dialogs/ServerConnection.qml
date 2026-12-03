@@ -46,6 +46,7 @@ MDialog {
     }
 
     contentItem: ScrollView {
+        MSmoothWheel {}
         id: connectionScroll
 
         clip: true

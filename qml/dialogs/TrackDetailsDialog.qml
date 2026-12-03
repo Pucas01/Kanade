@@ -46,6 +46,7 @@ MDialog {
 
         sourceComponent: Component {
             ScrollView {
+                MSmoothWheel {}
                 id: scroll
 
                 objectName: "detailsScroll"

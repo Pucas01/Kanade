@@ -9,8 +9,22 @@ MDockedToolbar {
     required property var view
     property bool canRemove: false
 
-    visible: view.selection.count > 0
+    property real reveal: view.selection.count > 0 ? 1 : 0
+
+    visible: reveal > 0.001
+    opacity: Math.min(1, reveal)
+    clip: true
+    implicitHeight: Theme.toolbarHeight * reveal
     objectName: "selectionToolbar"
+
+    Behavior on reveal {
+        NumberAnimation {
+            duration: Theme.springSpatialMs
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.springSpatial
+        }
+
+    }
 
     MButton {
         symbol: "close"

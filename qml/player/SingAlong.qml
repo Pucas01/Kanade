@@ -70,6 +70,7 @@ Item {
     }
 
     ListView {
+        MSmoothWheel {}
         id: lines
 
         function centre() {

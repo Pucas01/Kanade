@@ -9,12 +9,15 @@ AbstractButton {
     property string artUrl: ""
     property bool selected: false
     property bool expanded: false
+    property real expansion: expanded ? 1 : 0
+    readonly property real stackOpacity: 1 - Math.min(1, Math.max(0, expansion * 2))
+    readonly property real rowOpacity: Math.min(1, Math.max(0, expansion * 2 - 1))
     property bool badged: false
     property int badgeCount: -1
     property real itemPadding: 0
 
-    implicitWidth: expanded ? 220 : 80
-    implicitHeight: expanded ? 56 : 64
+    implicitWidth: 80 + 140 * expansion
+    implicitHeight: 64 - 8 * expansion
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.PageTab
@@ -29,11 +32,11 @@ AbstractButton {
             property real progress: control.selected ? 1 : 0
 
             objectName: "navigationIndicator"
-            x: control.expanded ? control.itemPadding : (parent.width - width) / 2
-            y: control.expanded ? 0 : 4
-            width: control.expanded ? parent.width - control.itemPadding : 56
-            height: control.expanded ? parent.height : 32
-            radius: control.down ? Theme.shapeLarge : Theme.shapeFull(height)
+            x: (parent.width - width) / 2 * (1 - control.expansion) + control.itemPadding * control.expansion
+            y: 3 * (1 - control.expansion)
+            width: (parent.width - 8) * (1 - control.expansion) + (parent.width - control.itemPadding) * control.expansion
+            height: 58 + (parent.height - 58) * control.expansion
+            radius: control.down ? Theme.shapeLarge : Theme.shapeLarge + (Theme.shapeFull(height) - Theme.shapeLarge) * Math.min(1, Math.max(0, control.expansion))
             color: "transparent"
 
             Rectangle {
@@ -108,7 +111,7 @@ AbstractButton {
             objectName: "navigationStack"
             anchors.fill: parent
             visible: opacity > 0
-            opacity: control.expanded ? 0 : 1
+            opacity: control.stackOpacity
 
             Icon {
                 id: stackGlyph
@@ -150,7 +153,7 @@ AbstractButton {
                 font.pixelSize: Theme.labelMedium
                 labelRole: true
                 typeRole: "labelMedium"
-                color: control.selected ? Theme.secondary : Theme.muted
+                color: control.selected ? Theme.secondaryContainerText : Theme.muted
                 Accessible.ignored: true
 
                 Behavior on color {
@@ -164,15 +167,6 @@ AbstractButton {
 
             }
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Theme.fast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.fastEffectsCurve
-                }
-
-            }
-
         }
 
         Row {
@@ -182,7 +176,7 @@ AbstractButton {
             anchors.rightMargin: 16
             spacing: 8
             visible: opacity > 0
-            opacity: control.expanded ? 1 : 0
+            opacity: control.rowOpacity
 
             Item {
                 width: 24
@@ -249,15 +243,6 @@ AbstractButton {
                         easing.bezierCurve: Theme.springEffects
                     }
 
-                }
-
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Theme.fast
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.fastEffectsCurve
                 }
 
             }

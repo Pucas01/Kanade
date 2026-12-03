@@ -71,6 +71,7 @@ Popup {
         }
 
         ListView {
+            MSmoothWheel {}
             id: devices
 
             objectName: "outputDevices"

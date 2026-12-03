@@ -14,6 +14,7 @@ QtObject {
     readonly property bool running: leave.running || arrive.running
     property var pending: null
     property real travel: 0
+    property bool active: false
     property Connections motionSettings
 
     motionSettings: Connections {
@@ -68,6 +69,8 @@ QtObject {
     property Animation arrive
 
     arrive: ParallelAnimation {
+        onFinished: root.active = false
+
         NumberAnimation {
             objectName: "navArriveFade"
             target: root.target
@@ -128,10 +131,12 @@ QtObject {
 
         travel = distance;
         pending = action;
+        active = true;
         leave.start();
     }
 
     function settle() {
+        active = false;
         leave.stop();
         arrive.stop();
         if (target) {

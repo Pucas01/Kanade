@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property bool expanded: expandedPreference && roomToExpand
     property string current: ""
     property var pins: []
-    readonly property var shownPins: expanded ? pins.slice(0, 6) : []
+    readonly property var shownPins: expansion > 0.5 ? pins.slice(0, 6) : []
     property bool libraryPending: false
     property bool fabApplies: false
     property real fabWidth: 0
@@ -20,7 +20,9 @@ ColumnLayout {
     readonly property alias fabSlot: railFabSlot
     readonly property alias miniHost: railMiniHost
     readonly property alias settingsHost: railSettingsHost
-    property real shownWidth: expanded ? Math.max(220, Math.min(360, rail.parent ? rail.parent.width * 0.2 : 220)) : 96
+    property real expansion: expanded ? 1 : 0
+    readonly property real wideWidth: Math.max(220, Math.min(360, rail.parent ? rail.parent.width * 0.2 : 220))
+    readonly property real shownWidth: 96 + (wideWidth - 96) * expansion
     readonly property real itemInset: 20
     property var pinSelected: function(item) {
         return false;
@@ -45,8 +47,8 @@ ColumnLayout {
         symbol: rail.expanded ? "menu_open" : "menu"
         tip: rail.expanded ? "Collapse navigation" : "Expand navigation"
         enabled: rail.roomToExpand
-        Layout.alignment: rail.expanded ? Qt.AlignLeft : Qt.AlignHCenter
-        Layout.leftMargin: rail.expanded ? 24 : 0
+        Layout.alignment: Qt.AlignLeft
+        Layout.leftMargin: (1 - rail.expansion) * (rail.shownWidth - width) / 2 + rail.expansion * 24
         onClicked: rail.toggleRequested()
     }
 
@@ -57,8 +59,8 @@ ColumnLayout {
         visible: rail.fabApplies
         Layout.preferredWidth: visible ? rail.fabWidth : 0
         Layout.preferredHeight: visible ? rail.fabHeight : 0
-        Layout.alignment: rail.expanded ? Qt.AlignLeft : Qt.AlignHCenter
-        Layout.leftMargin: rail.expanded ? rail.itemInset : 0
+        Layout.alignment: Qt.AlignLeft
+        Layout.leftMargin: (1 - rail.expansion) * (rail.shownWidth - rail.fabWidth) / 2 + rail.expansion * rail.itemInset
         Layout.topMargin: 4
         Layout.bottomMargin: 4
     }
@@ -83,10 +85,12 @@ ColumnLayout {
 
             objectName: "nav_" + modelData.key
             expanded: rail.expanded
-            Layout.alignment: rail.expanded ? Qt.AlignLeft : Qt.AlignHCenter
-            Layout.preferredWidth: rail.expanded ? rail.shownWidth - rail.itemInset : 80
+            expansion: rail.expansion
+            Layout.alignment: Qt.AlignLeft
+            Layout.preferredWidth: 80 + (rail.shownWidth - rail.itemInset - 80) * rail.expansion
+            Layout.leftMargin: (1 - rail.expansion) * (rail.shownWidth - 80) / 2
             itemPadding: rail.itemInset
-            Layout.preferredHeight: rail.expanded ? 56 : 64
+            Layout.preferredHeight: 64 - 8 * rail.expansion
             symbol: modelData.icon
             text: modelData.label
             selected: rail.current === modelData.key
@@ -144,23 +148,23 @@ ColumnLayout {
     Item {
         id: railMiniHost
 
-        Layout.preferredWidth: rail.expanded ? rail.shownWidth - 2 * rail.itemInset : 48
+        Layout.preferredWidth: 48 + (rail.shownWidth - 2 * rail.itemInset - 48) * rail.expansion
         Layout.preferredHeight: 48
-        Layout.alignment: rail.expanded ? Qt.AlignLeft : Qt.AlignHCenter
-        Layout.leftMargin: rail.expanded ? rail.itemInset : 0
+        Layout.alignment: Qt.AlignLeft
+        Layout.leftMargin: (1 - rail.expansion) * (rail.shownWidth - 48) / 2 + rail.expansion * rail.itemInset
     }
 
     Item {
         id: railSettingsHost
 
-        Layout.preferredWidth: rail.expanded ? rail.shownWidth - 2 * rail.itemInset : 48
+        Layout.preferredWidth: 48 + (rail.shownWidth - 2 * rail.itemInset - 48) * rail.expansion
         Layout.preferredHeight: 48
-        Layout.alignment: rail.expanded ? Qt.AlignLeft : Qt.AlignHCenter
-        Layout.leftMargin: rail.expanded ? rail.itemInset : 0
+        Layout.alignment: Qt.AlignLeft
+        Layout.leftMargin: (1 - rail.expansion) * (rail.shownWidth - 48) / 2 + rail.expansion * rail.itemInset
         Layout.bottomMargin: 20
     }
 
-    Behavior on shownWidth {
+    Behavior on expansion {
         NumberAnimation {
             duration: Theme.springSpatialMs
             easing.type: Easing.BezierSpline
