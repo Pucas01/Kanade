@@ -497,7 +497,7 @@ Item {
 
                     }
 
-                    SungText {
+                    KanadeText {
                         id: lyricText
 
                         objectName: "motionLyric"
@@ -523,7 +523,7 @@ Item {
 
                 }
 
-                SungText {
+                KanadeText {
                     id: title
 
                     objectName: "immersiveTitle"
@@ -585,7 +585,7 @@ Item {
                             visible: parent.visualFocus
                         }
 
-                        contentItem: SungText {
+                        contentItem: KanadeText {
                             text: presentation.shown.artist || ""
                             font.pixelSize: Theme.bodyLarge
                             color: parent.hovered && parent.enabled ? Theme.primary : Theme.muted
@@ -643,7 +643,7 @@ Item {
                             visible: parent.visualFocus
                         }
 
-                        contentItem: SungText {
+                        contentItem: KanadeText {
                             text: presentation.shown.album || ""
                             font.pixelSize: Theme.labelLarge
                             labelRole: true
@@ -864,7 +864,7 @@ Item {
                 Layout.fillWidth: true
             }
 
-            SungText {
+            KanadeText {
                 font.features: {
                     "tnum": 1
                 }
@@ -883,7 +883,7 @@ Item {
                 Accessible.ignored: seekRow.opacity === 0
             }
 
-            SungText {
+            KanadeText {
                 font.features: {
                     "tnum": 1
                 }

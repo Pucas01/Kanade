@@ -124,7 +124,7 @@ bool Soloist::acceptableArchive(const QStringList &names, const QStringList &ver
 
 QString Soloist::deviceNameFor(const QString &instance, const QString &dataPath) {
   const auto digest = QCryptographicHash::hash((instance + ":" + dataPath).toUtf8(), QCryptographicHash::Sha256).toHex();
-  return QString("Sung (%1)").arg(QString::fromLatin1(digest.left(8)));
+  return QString("Kanade (%1)").arg(QString::fromLatin1(digest.left(8)));
 }
 
 int Soloist::restartDelayMs(int crashes) {

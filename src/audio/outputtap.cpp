@@ -44,11 +44,11 @@ OutputTap::~OutputTap() {
 
 void OutputTap::start() {
   m_pending.clear();
-  const auto program = qEnvironmentVariable("SUNG_OUTPUT_TAP", "parec");
+  const auto program = qEnvironmentVariable("KANADE_OUTPUT_TAP", "parec");
   m_process.start(program, {"--device=@DEFAULT_MONITOR@", "--raw", "--format=float32le",
                             "--rate=" + QString::number(rate),
                             "--channels=" + QString::number(channels),
-                            "--latency-msec=30", "--client-name=Sung",
+                            "--latency-msec=30", "--client-name=Kanade",
                             "--stream-name=Visualizer"});
 }
 

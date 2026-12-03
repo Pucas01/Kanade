@@ -62,7 +62,7 @@ Popup {
     contentItem: ColumnLayout {
         spacing: 8
 
-        SungText {
+        KanadeText {
             heading: true
             text: "Audio output"
             font.pixelSize: Theme.titleMedium

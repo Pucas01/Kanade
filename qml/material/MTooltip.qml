@@ -12,7 +12,7 @@ ToolTip {
     implicitWidth: Math.max(40, Math.min(200, contentItem.implicitWidth + leftPadding + rightPadding))
     implicitHeight: Math.max(24, contentItem.implicitHeight + topPadding + bottomPadding)
 
-    contentItem: SungText {
+    contentItem: KanadeText {
         text: tip.text
         font.pixelSize: Theme.bodySmall
         color: Theme.inverseSurfaceText

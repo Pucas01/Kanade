@@ -235,7 +235,7 @@ ColumnLayout {
             Layout.preferredWidth: showAll.width
         }
 
-        SungText {
+        KanadeText {
             objectName: "coverflowLabel"
             Layout.fillWidth: true
             Layout.minimumWidth: 0

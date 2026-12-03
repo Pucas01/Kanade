@@ -56,7 +56,7 @@ MDialog {
         anchors.fill: parent
         spacing: 12
 
-        SungText {
+        KanadeText {
             objectName: "playlistVersionsSubtitle"
             Layout.fillWidth: true
             text: dialog.playlistName ? "Earlier versions of " + dialog.playlistName : "Earlier versions"
@@ -83,14 +83,14 @@ MDialog {
                 spacing: 12
                 visible: list.count === 0
 
-                SungText {
+                KanadeText {
                     objectName: "playlistVersionsEmpty"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "No earlier versions yet"
                     color: Theme.muted
                 }
 
-                SungText {
+                KanadeText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(320, list.width - 32)
                     horizontalAlignment: Text.AlignHCenter
@@ -131,7 +131,7 @@ MDialog {
                         Layout.fillWidth: true
                         spacing: 2
 
-                        SungText {
+                        KanadeText {
                             objectName: "playlistVersionWhen_" + version.index
                             text: dialog.spell(version.modelData.at)
                             emphasized: true
@@ -139,7 +139,7 @@ MDialog {
                             elide: Text.ElideRight
                         }
 
-                        SungText {
+                        KanadeText {
                             text: version.modelData.summary
                             color: Theme.muted
                             font.pixelSize: Theme.labelMedium

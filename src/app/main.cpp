@@ -80,6 +80,16 @@ private:
   QCache<QString,QImage> m_masks{512*1024};
   QMutex m_mutex;
 };
+static void migrateLegacyData() {
+  for (auto location : {QStandardPaths::GenericConfigLocation, QStandardPaths::GenericDataLocation, QStandardPaths::GenericCacheLocation}) {
+    const QString base = QStandardPaths::writableLocation(location);
+    const QString legacy = base + "/Sung", current = base + "/Kanade";
+    if (!QFileInfo(legacy).isDir() || QFileInfo::exists(current))
+      continue;
+    if (QDir().rename(legacy, current) && location == QStandardPaths::GenericConfigLocation && QFile::exists(current + "/sung.conf"))
+      QFile::rename(current + "/sung.conf", current + "/kanade.conf");
+  }
+}
 int main(int argc, char **argv) {
   if (!qEnvironmentVariableIsSet("QT_FFMPEG_DECODING_HW_DEVICE_TYPES"))
     qputenv("QT_FFMPEG_DECODING_HW_DEVICE_TYPES", ",");
@@ -90,18 +100,19 @@ int main(int argc, char **argv) {
   if (!qEnvironmentVariableIsSet("QSG_ATLAS_HEIGHT"))
     qputenv("QSG_ATLAS_HEIGHT", "1024");
   QGuiApplication app(argc, argv);
-  app.setApplicationName("sung");
-  app.setApplicationDisplayName("Sung");
-  app.setOrganizationName("Sung");
+  app.setApplicationName("kanade");
+  app.setApplicationDisplayName("Kanade");
+  app.setOrganizationName("Kanade");
   app.setApplicationVersion("0.12.0");
-  app.setDesktopFileName("sung");
+  app.setDesktopFileName("kanade");
+  migrateLegacyData();
   const auto args = app.arguments();
   if (args.contains("--version")) {
-    fprintf(stdout, "Sung 0.12.0\n");
+    fprintf(stdout, "Kanade 0.12.0\n");
     return 0;
   }
   QLocalSocket peer;
-  peer.connectToServer("sung-" + QString::number(getuid()));
+  peer.connectToServer("kanade-" + QString::number(getuid()));
   if (!args.contains("--isolated") && peer.waitForConnected(120)) {
     peer.write(args.size() > 1 ? args.last().toUtf8() : QByteArray("raise"));
     peer.flush();
@@ -110,9 +121,9 @@ int main(int argc, char **argv) {
   }
   QLocalServer server;
   if (!args.contains("--isolated")) {
-    QLocalServer::removeServer("sung-" + QString::number(getuid()));
+    QLocalServer::removeServer("kanade-" + QString::number(getuid()));
     server.setSocketOptions(QLocalServer::UserAccessOption);
-    server.listen("sung-" + QString::number(getuid()));
+    server.listen("kanade-" + QString::number(getuid()));
   }
   QQuickStyle::setStyle("Basic");
   QFont font(QFontDatabase::families().contains("Google Sans Flex")
@@ -120,11 +131,11 @@ int main(int argc, char **argv) {
                  : "Noto Sans");
   font.setPixelSize(14);
   app.setFont(font);
-  qmlRegisterType<RowSelection>("Sung.Native", 1, 0, "RowSelection");
-  qmlRegisterType<RoundedArt>("Sung.Native", 1, 0, "RoundedArt");
-  qmlRegisterType<MotionBackdrop>("Sung.Native", 1, 0, "MotionBackdrop");
+  qmlRegisterType<RowSelection>("Kanade.Native", 1, 0, "RowSelection");
+  qmlRegisterType<RoundedArt>("Kanade.Native", 1, 0, "RoundedArt");
+  qmlRegisterType<MotionBackdrop>("Kanade.Native", 1, 0, "MotionBackdrop");
   MotionArtwork motionArtwork;
-  qmlRegisterUncreatableType<MotionArtwork>("Sung.Native",1,0,"MotionArtwork","Shared current artwork");
+  qmlRegisterUncreatableType<MotionArtwork>("Kanade.Native",1,0,"MotionArtwork","Shared current artwork");
   std::optional<Backend> backendStorage;
   DesktopTheme desktopTheme;
   WindowResources windowResources;

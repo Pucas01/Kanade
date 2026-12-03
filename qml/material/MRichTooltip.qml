@@ -25,7 +25,7 @@ ToolTip {
 
         spacing: 4
 
-        SungText {
+        KanadeText {
             objectName: "richTooltipSubhead"
             visible: tip.subhead.length > 0
             width: Math.min(tip.textWidth, implicitWidth)
@@ -36,7 +36,7 @@ ToolTip {
             wrapMode: Text.Wrap
         }
 
-        SungText {
+        KanadeText {
             objectName: "richTooltipBody"
             visible: tip.supporting.length > 0
             width: Math.min(tip.textWidth, implicitWidth)

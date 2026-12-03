@@ -226,7 +226,7 @@ Item {
         spacing: 12
         visible: root.ready && root.activeIndex < 0
 
-        SungText {
+        KanadeText {
             objectName: "singAlongCue"
             scaled: true
             anchors.horizontalCenter: parent.horizontalCenter
@@ -243,7 +243,7 @@ Item {
         label: "Loading lyrics"
     }
 
-    SungText {
+    KanadeText {
         objectName: "singAlongUnavailable"
         anchors.centerIn: parent
         visible: !root.ready && !app.lyricsBusy

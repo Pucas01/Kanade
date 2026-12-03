@@ -35,7 +35,7 @@ MDialog {
             height: Math.max(48, description.implicitHeight + 16)
             spacing: 16
 
-            SungText {
+            KanadeText {
                 id: description
 
                 text: modelData[0]
@@ -44,7 +44,7 @@ MDialog {
                 font.pixelSize: Theme.bodyMedium
             }
 
-            SungText {
+            KanadeText {
                 objectName: "shortcutKeys"
                 text: modelData[1]
                 Layout.preferredWidth: 155
@@ -56,7 +56,7 @@ MDialog {
 
         }
 
-        footer: SungText {
+        footer: KanadeText {
             width: shortcuts.width - 16
             text: "¹ Outside text fields and controls. ² With the song list focused."
             wrapMode: Text.Wrap

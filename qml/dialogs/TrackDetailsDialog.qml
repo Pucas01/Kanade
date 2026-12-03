@@ -71,7 +71,7 @@ MDialog {
                             Layout.fillWidth: true
                             spacing: 4
 
-                            SungText {
+                            KanadeText {
                                 text: modelData.label
                                 color: Theme.muted
                                 font.pixelSize: Theme.labelMedium

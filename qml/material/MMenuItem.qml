@@ -50,7 +50,7 @@ MenuItem {
         active: control.built
 
         sourceComponent: Item {
-            SungText {
+            KanadeText {
                 objectName: "menuItemLabel"
                 anchors.verticalCenter: parent.verticalCenter
                 x: control.mirrored ? 0 : control.leadingSpace
@@ -61,7 +61,7 @@ MenuItem {
                 elide: Text.ElideRight
             }
 
-            SungText {
+            KanadeText {
                 id: shortcutLabel
 
                 objectName: "menuItemShortcut"

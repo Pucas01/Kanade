@@ -209,18 +209,18 @@ void Backend::request(const QString &channel, QVariantMap args, Callback done, s
   if(lifetime) connect(p,&QObject::destroyed,[lifetime]{});
   m_processes.insert(channel, p);
   p->setChildProcessModifier([] { ::setsid(); });
-  QString helper = qEnvironmentVariable("SUNG_HELPER");
+  QString helper = qEnvironmentVariable("KANADE_HELPER");
   if (helper.isEmpty())
     helper = QCoreApplication::applicationDirPath() + "/../helper/catalog.py";
   if (!QFile::exists(helper))
-    helper = QCoreApplication::applicationDirPath() + "/../lib/sung/catalog.py";
-  QString python = qEnvironmentVariable("SUNG_PYTHON");
+    helper = QCoreApplication::applicationDirPath() + "/../lib/kanade/catalog.py";
+  QString python = qEnvironmentVariable("KANADE_PYTHON");
   if (python.isEmpty()) {
     auto bundled =
         QCoreApplication::applicationDirPath() + "/../runtime/bin/python";
     if (!QFile::exists(bundled))
       bundled = QCoreApplication::applicationDirPath() +
-                "/../lib/sung/runtime/bin/python";
+                "/../lib/kanade/runtime/bin/python";
     python = QFile::exists(bundled) ? bundled : QStringLiteral("python3");
   }
   auto timer = new QTimer(p);
@@ -1811,14 +1811,14 @@ void Backend::exportLibrary(const QUrl &url) {
   if(!url.isLocalFile())return;
   QSaveFile file(url.toLocalFile());if(!file.open(QIODevice::WriteOnly)){notifyError("Couldn’t export the library.");return;}
   file.setPermissions(QFile::ReadOwner|QFile::WriteOwner);
-  file.write(QJsonDocument::fromVariant(QVariantMap{{"sung",1},{"musicFolders",m_musicFolders},{"localTracks",m_localTracks},{"favorites",m_favorites},{"playlists",m_playlists},{"pins",pins()},{"lyricOffsets",m_lyricOffsets}}).toJson());
+  file.write(QJsonDocument::fromVariant(QVariantMap{{"kanade",1},{"musicFolders",m_musicFolders},{"localTracks",m_localTracks},{"favorites",m_favorites},{"playlists",m_playlists},{"pins",pins()},{"lyricOffsets",m_lyricOffsets}}).toJson());
   if(!file.commit())notifyError("Couldn’t export the library.");else emit toast("Library exported");
 }
 void Backend::importLibrary(const QUrl &url) {
   if(!url.isLocalFile())return;
-  QFile file(url.toLocalFile());if(!file.open(QIODevice::ReadOnly)||file.size()>10*1024*1024){notifyError("Choose a Sung library JSON file smaller than 10 MB.");return;}
+  QFile file(url.toLocalFile());if(!file.open(QIODevice::ReadOnly)||file.size()>10*1024*1024){notifyError("Choose a Kanade library JSON file smaller than 10 MB.");return;}
   auto d=QJsonDocument::fromJson(file.readAll());auto map=d.object().toVariantMap();
-  if(!d.isObject()||map.value("sung").toInt()!=1){notifyError("This isn’t a Sung library export.");return;}
+  if(!d.isObject()||(map.value("kanade").toInt()!=1&&map.value("sung").toInt()!=1)){notifyError("This isn’t a Kanade library export.");return;}
   for(const auto &v:playable(map.value("localTracks").toList()))if(!v.toMap().value("localPath").toString().isEmpty())mergeLocalTrack(v.toMap());
   for(const auto &path:map.value("musicFolders").toStringList())if(QDir::isAbsolutePath(path)&&!m_musicFolders.contains(path)&&m_musicFolders.size()<64)m_musicFolders.append(path);
   invalidateUndo("playlists");

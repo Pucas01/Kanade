@@ -141,7 +141,7 @@ Rectangle {
 
                     }
 
-                    SungText {
+                    KanadeText {
                         objectName: "navBarLabel_" + destination.modelData.key
                         Layout.alignment: Qt.AlignHCenter
                         text: destination.modelData.label

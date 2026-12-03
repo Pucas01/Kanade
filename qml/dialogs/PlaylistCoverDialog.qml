@@ -77,7 +77,7 @@ MDialog {
                         y: -(height - square.height) * vertical.value
                     }
 
-                    SungText {
+                    KanadeText {
                         anchors.centerIn: parent
                         visible: !dialog.preview
                         text: "Choose a cover"
@@ -92,7 +92,7 @@ MDialog {
                 Layout.fillWidth: true
                 visible: !!dialog.preview
 
-                SungText {
+                KanadeText {
                     text: "Horizontal"
                     Layout.preferredWidth: 82
                 }
@@ -114,7 +114,7 @@ MDialog {
                 Layout.fillWidth: true
                 visible: !!dialog.preview
 
-                SungText {
+                KanadeText {
                     text: "Vertical"
                     Layout.preferredWidth: 82
                 }
@@ -136,7 +136,7 @@ MDialog {
                 Layout.fillWidth: true
                 visible: !!dialog.preview
 
-                SungText {
+                KanadeText {
                     text: "Zoom"
                     Layout.preferredWidth: 82
                 }
@@ -154,7 +154,7 @@ MDialog {
 
             }
 
-            SungText {
+            KanadeText {
                 text: dialog.failure
                 visible: !!text
                 Layout.fillWidth: true

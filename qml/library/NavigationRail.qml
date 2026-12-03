@@ -112,7 +112,7 @@ ColumnLayout {
         Layout.topMargin: 4
     }
 
-    SungText {
+    KanadeText {
         objectName: "navigationPinnedLabel"
         visible: rail.shownPins.length > 0
         text: "Pinned"
@@ -205,7 +205,7 @@ ColumnLayout {
                     pixels: 96
                 }
 
-                SungText {
+                KanadeText {
                     x: recent.artX + 44 + 14
                     width: Math.max(0, recent.width - x - rail.itemInset)
                     anchors.verticalCenter: parent.verticalCenter

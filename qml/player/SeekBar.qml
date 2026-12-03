@@ -138,7 +138,7 @@ Slider {
         contentItem: Column {
             spacing: 4
 
-            SungText {
+            KanadeText {
                 width: parent.width
                 text: app.formatTime(s.previewValue)
                 color: Theme.inverseSurfaceText
@@ -147,7 +147,7 @@ Slider {
                 horizontalAlignment: Text.AlignHCenter
             }
 
-            SungText {
+            KanadeText {
                 width: parent.width
                 visible: !!s.previewLine
                 text: s.previewLine

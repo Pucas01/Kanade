@@ -26,7 +26,7 @@ Slider {
         y: -height - 12
         padding: 8
 
-        contentItem: SungText {
+        contentItem: KanadeText {
             objectName: "sliderValueText"
             text: slider.valueLabel
             color: Theme.inverseSurfaceText

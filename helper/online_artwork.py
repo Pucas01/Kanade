@@ -43,7 +43,7 @@ HOSTS = {'itunes.apple.com', 'music.apple.com', 'mvod.itunes.apple.com'}
 APPLE_ART = re.compile(r'^https://is\d+-ssl\.mzstatic\.com/image/thumb/[^?#@]+/\d+x\d+bb\.(?:jpg|png|webp)$')
 COVER_HOSTS = {'musicbrainz.org', 'coverartarchive.org'}
 ARCHIVE_HOST = re.compile(r'^(?:[a-z0-9-]+\.)*archive\.org$')
-COVER_AGENT = 'Sung/0.12.0 ( https://github.com/yappologistic/Sung )'
+COVER_AGENT = 'Kanade/0.12.0 ( https://github.com/yappologistic/Sung )'
 COVER_FLOOR = 500
 
 
@@ -73,7 +73,7 @@ class Redirects(HTTPRedirectHandler):
 
 def fetch(url, limit=2 * 1024 * 1024):
     with build_opener(Redirects()).open(Request(safe_url(url), headers={
-            'User-Agent': 'Mozilla/5.0 (compatible; Sung)', 'Accept-Encoding': 'identity'}), timeout=8) as response:
+            'User-Agent': 'Mozilla/5.0 (compatible; Kanade)', 'Accept-Encoding': 'identity'}), timeout=8) as response:
         if int(response.headers.get('Content-Length', 0)) > limit:
             raise ValueError('Artwork response too large')
         data = response.read(limit + 1)

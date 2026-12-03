@@ -156,7 +156,7 @@ Item {
             Keys.onEscapePressed: lyricPane.closeSearch()
         }
 
-        SungText {
+        KanadeText {
             text: lyricPane.matches.length
             visible: lyricSearch.text.length > 0
             color: Theme.muted
@@ -188,7 +188,7 @@ Item {
         currentIndex: -1
         highlightFollowsCurrentItem: false
 
-        SungText {
+        KanadeText {
             anchors.centerIn: parent
             visible: lyricPane.matches.length === 0
             text: "No matches"
@@ -231,7 +231,7 @@ Item {
             Accessible.description: modelData.start >= 0 ? "Seek to " + app.formatTime(Math.max(0, modelData.start - app.lyricOffset)) : "Untimed lyric"
             onClicked: lyricPane.jumpMatch(index)
 
-            SungText {
+            KanadeText {
                 font.features: {
                     "tnum": 1
                 }
@@ -268,7 +268,7 @@ Item {
 
     }
 
-    SungText {
+    KanadeText {
         id: gapCue
 
         objectName: "lyricGapCue"
@@ -497,7 +497,7 @@ Item {
 
             }
 
-            SungText {
+            KanadeText {
                 id: lyricLabel
 
                 objectName: "lyricLabel"
@@ -618,7 +618,7 @@ Item {
         contentWidth: availableWidth
         clip: true
 
-        SungText {
+        KanadeText {
             width: lyricsScroll.availableWidth
             text: app.lyrics || "Lyrics unavailable"
             scaled: true

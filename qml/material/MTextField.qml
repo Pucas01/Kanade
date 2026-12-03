@@ -48,7 +48,7 @@ TextField {
     Component.onCompleted: Qt.callLater(linkVisibleLabel)
     Accessible.description: errored ? errorText : supporting
 
-    SungText {
+    KanadeText {
         id: fieldLabel
 
         objectName: "fieldLabel"
@@ -91,7 +91,7 @@ TextField {
 
     }
 
-    SungText {
+    KanadeText {
         id: supportLine
 
         objectName: "fieldSupport"

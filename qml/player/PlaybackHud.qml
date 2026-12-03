@@ -45,7 +45,7 @@ Rectangle {
             ink: Theme.primary
         }
 
-        SungText {
+        KanadeText {
             text: hud.label
             color: Theme.text
             font.pixelSize: Theme.titleMedium

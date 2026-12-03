@@ -169,7 +169,7 @@ T.Dialog {
                 y: 24
             }
 
-            SungText {
+            KanadeText {
                 id: titleLabel
 
                 heading: true

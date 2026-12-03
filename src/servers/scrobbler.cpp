@@ -12,7 +12,7 @@ namespace {
 const QStringList tokenAttributes{"application", "sung", "account", "scrobbler"};
 QStringList lookupArgs() { return QStringList{"lookup"} + tokenAttributes; }
 QStringList storeArgs() {
-  return QStringList{"store", "--label=Sung listening token"} + tokenAttributes;
+  return QStringList{"store", "--label=Kanade listening token"} + tokenAttributes;
 }
 QStringList clearArgs() { return QStringList{"clear"} + tokenAttributes; }
 }
@@ -70,7 +70,7 @@ QVariantMap Scrobbler::listenFor(const QVariantMap &track, qint64 startedAt) {
   const auto album = track.value("album").toString().trimmed();
   if (!album.isEmpty())
     metadata.insert("release_name", album);
-  QVariantMap info{{"media_player", "Sung"}, {"submission_client", "Sung"}};
+  QVariantMap info{{"media_player", "Kanade"}, {"submission_client", "Kanade"}};
   const auto duration = track.value("seconds").toLongLong();
   if (duration > 0 && duration <= 86400)
     info.insert("duration", duration);

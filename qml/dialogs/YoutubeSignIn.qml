@@ -31,7 +31,7 @@ MDialog {
     contentItem: ColumnLayout {
         spacing: 12
 
-        SungText {
+        KanadeText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Theme.muted
@@ -45,7 +45,7 @@ MDialog {
             onClicked: Qt.openUrlExternally("https://music.youtube.com")
         }
 
-        SungText {
+        KanadeText {
             objectName: "youtubeBrowserEmpty"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -69,7 +69,7 @@ MDialog {
 
         }
 
-        SungText {
+        KanadeText {
             objectName: "youtubeSignInError"
             Layout.fillWidth: true
             wrapMode: Text.Wrap

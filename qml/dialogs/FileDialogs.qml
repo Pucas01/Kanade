@@ -92,7 +92,7 @@ QtObject {
         title: "Export library"
         fileMode: FileDialog.SaveFile
         defaultSuffix: "json"
-        nameFilters: ["Sung library (*.json)"]
+        nameFilters: ["Kanade library (*.json)"]
         onAccepted: app.exportLibrary(selectedFile)
     }
 
@@ -102,7 +102,7 @@ QtObject {
         parentWindow: dialogs.ownerWindow
         objectName: "importPicker"
         title: "Import library"
-        nameFilters: ["Sung library (*.json)"]
+        nameFilters: ["Kanade library (*.json)"]
         onAccepted: app.importLibrary(selectedFile)
     }
 

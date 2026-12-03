@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../material"
 
-SungText {
+KanadeText {
     id: label
 
     property string sourceText: ""
@@ -99,7 +99,7 @@ SungText {
             width: Math.min(360, label.Window.window ? label.Window.window.width - 32 : 360)
             text: label.sourceText
 
-            contentItem: SungText {
+            contentItem: KanadeText {
                 text: label.sourceText
                 wrapMode: Text.Wrap
                 maximumLineCount: 8

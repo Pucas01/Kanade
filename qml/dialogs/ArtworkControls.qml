@@ -105,7 +105,7 @@ MDialog {
 
                     }
 
-                    SungText {
+                    KanadeText {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
                         text: app.artworkStatus

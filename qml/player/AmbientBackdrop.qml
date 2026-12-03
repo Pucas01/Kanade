@@ -1,5 +1,5 @@
 import QtQuick
-import Sung.Native 1.0
+import Kanade.Native 1.0
 import "../material"
 
 Item {

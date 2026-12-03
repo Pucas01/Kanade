@@ -4,7 +4,7 @@ import QtQuick.Controls
 import QtQuick.Templates as T
 import QtQuick.Layouts
 import QtCore
-import Sung.Native 1.0
+import Kanade.Native 1.0
 import "dialogs"
 import "library"
 import "material"
@@ -12,12 +12,12 @@ import "player"
 
 ApplicationWindow {
     id: window
-    objectName: "sungWindow"
+    objectName: "kanadeWindow"
     visible: true
     width: 1180; height: 800
     minimumWidth: 480; minimumHeight: 580
     font.family: Theme.fontFamily
-    title: app.current.title ? app.current.title + " · Sung" : "Sung"
+    title: app.current.title ? app.current.title + " · Kanade" : "Kanade"
     color: Theme.background
     RoundedArt {
         id: accentSample; objectName: "accentSample"; visible: false; pixels: 48
@@ -156,8 +156,8 @@ ApplicationWindow {
             Artwork { required property int index; x: 12+(2-index)*6; y: 10+(2-index)*3; width: 42; height: 42; radius: Theme.shapeSmall; pixels: 96; rotation: (2-index)*5; url: trackDrag.items[index].art || "" }
         }
         visible: Drag.active
-        Drag.source: trackDrag; Drag.keys: ["sung-tracks"]; Drag.hotSpot.x: 0; Drag.hotSpot.y: 0
-        SungText { x: 80; width: 90; anchors.verticalCenter: parent.verticalCenter; text: window.countText(trackDrag.items.length); color: Theme.text; font.pixelSize: Theme.labelLarge; labelRole: true }
+        Drag.source: trackDrag; Drag.keys: ["kanade-tracks"]; Drag.hotSpot.x: 0; Drag.hotSpot.y: 0
+        KanadeText { x: 80; width: 90; anchors.verticalCenter: parent.verticalCenter; text: window.countText(trackDrag.items.length); color: Theme.text; font.pixelSize: Theme.labelLarge; labelRole: true }
     }
     function countText(n) { return n + (n === 1 ? " track" : " tracks"); }
     TrackPresentation { id: nowPresentation; visible: !window.immersive && !window.compactMode }
@@ -591,7 +591,7 @@ ApplicationWindow {
         else immersiveQueue.close();
     } }
             RowLayout {Layout.fillWidth:true
-                SungText {text:"Queue";font.pixelSize:Theme.headlineSmall;heading:true;Layout.fillWidth:true}
+                KanadeText {text:"Queue";font.pixelSize:Theme.headlineSmall;heading:true;Layout.fillWidth:true}
                 MButton {objectName:"closeImmersiveQueue";symbol:"close";tip:"Close queue";onClicked:immersiveQueue.close()}
             }
             Loader {id:immersiveQueueLoader;Layout.fillWidth:true;Layout.fillHeight:true;active:immersiveQueue.visible;sourceComponent:queuePanel}
@@ -718,7 +718,7 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 16; spacing: 12
                         RowLayout {
                             Layout.fillWidth: true
-                            SungText { objectName: "listPaneTitle"; text: app.listPaneTitle; font.pixelSize: Theme.titleLarge; Layout.fillWidth: true }
+                            KanadeText { objectName: "listPaneTitle"; text: app.listPaneTitle; font.pixelSize: Theme.titleLarge; Layout.fillWidth: true }
                             MButton { objectName: "listPaneClose"; symbol: "close"; tip: "Close list"; onClicked: window.chooseLibrary(app.listPaneId) }
                         }
                         GridView {
@@ -836,10 +836,10 @@ ApplicationWindow {
                                     Layout.minimumWidth: 0; Layout.maximumWidth: 720
                                     Layout.preferredHeight: visible ? 56 : 0
                                 }
-                            SungText {heading: true; visible: !pageSearchHost.visible && true; text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse;
+                            KanadeText {heading: true; visible: !pageSearchHost.visible && true; text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse;
                                 Behavior on font.pixelSize { id:collectionTitleSizeBehavior; NumberAnimation { objectName:"collectionTitleSizeMotion"; duration: app.motion?Theme.springSpatialMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial } } Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2 }
-                                SungText { objectName: "albumArtist"; visible: !!app.albumInfo.artist;opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true; text: app.albumInfo.artist || ""; font.pixelSize: Theme.bodyLarge; color: Theme.muted; maximumLineCount: 2; wrapMode: Text.Wrap }
-                                SungText { objectName: "albumSummary"; visible: !!app.albumInfo.summary || app.page==="local";opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true
+                                KanadeText { objectName: "albumArtist"; visible: !!app.albumInfo.artist;opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true; text: app.albumInfo.artist || ""; font.pixelSize: Theme.bodyLarge; color: Theme.muted; maximumLineCount: 2; wrapMode: Text.Wrap }
+                                KanadeText { objectName: "albumSummary"; visible: !!app.albumInfo.summary || app.page==="local";opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true
                                     text: {
                                         if(app.page!=="local")return app.albumInfo.summary || ""
                                         app.playlists
@@ -889,7 +889,7 @@ ApplicationWindow {
                         RowLayout {
                             visible: app.importingLocal; Layout.fillWidth: true
                             MLoadingIndicator { Layout.preferredWidth: 24; Layout.preferredHeight: 24; running: app.importingLocal && app.localImportProgress < 0; label: "Importing music" }
-                            SungText { text: app.localImportStatus; color: Theme.muted }
+                            KanadeText { text: app.localImportStatus; color: Theme.muted }
                             MWavyProgress {
                                 objectName: "importProgress"
                                 Layout.fillWidth: true; Layout.maximumWidth: 320
@@ -970,7 +970,7 @@ ApplicationWindow {
                             }
                             Item { Layout.fillWidth: true }
                             MButton { objectName: "collectionToolsButton"; symbol: "filter"; tip: "Find and sort songs"; selected: window.collectionTools || !!app.collection.query || app.collection.sortKey!=="original"; onClicked: {window.collectionTools=!window.collectionTools;if(window.collectionTools)Qt.callLater(()=>collectionSearch.forceActiveFocus());} }
-                            SungText { objectName:"collectionTrackCount"; visible: (!app.albumInfo.summary && app.page!=="local") || content.compactHeader || !!app.collection.query; text: app.collection.query ? app.collection.count+" / "+app.results.count : window.countText(app.results.count); color: Theme.muted; font.pixelSize: Theme.bodySmall }
+                            KanadeText { objectName:"collectionTrackCount"; visible: (!app.albumInfo.summary && app.page!=="local") || content.compactHeader || !!app.collection.query; text: app.collection.query ? app.collection.count+" / "+app.results.count : window.countText(app.results.count); color: Theme.muted; font.pixelSize: Theme.bodySmall }
                             MAppBarRow { objectName:"collectionFolderActions"; visible:app.page==="library" && app.libraryId==="files"; Layout.fillWidth:true; Layout.preferredWidth:Math.min(implicitWidth,parent.width); Layout.preferredHeight:48
                                 actions:[
                                     {key:"folders",name:"musicFoldersButton",symbol:"folder",text:"Folders",label:"Manage music folders",visible:true,trigger:function(){musicFoldersDialog.open()}},
@@ -1064,7 +1064,7 @@ ApplicationWindow {
                             transform: Translate { x: contentBody.shift }
                             Layout.fillWidth: true; Layout.fillHeight: true
                             Column {anchors.centerIn:parent;spacing:12;visible:app.page==="home"&&!app.busy&&window.homeSections.length===0&&app.homeSections(true).length>0
-                                SungText {text:"Home sections are hidden";color:Theme.muted;anchors.horizontalCenter:parent.horizontalCenter}
+                                KanadeText {text:"Home sections are hidden";color:Theme.muted;anchors.horizontalCenter:parent.horizontalCenter}
                                 MButton {objectName:"restoreHomeSections";text:"Restore sections";tonal:true;anchors.horizontalCenter:parent.horizontalCenter;onClicked:app.resetHomeLayout()}
                             }
                             CatalogSkeleton {
@@ -1088,7 +1088,7 @@ ApplicationWindow {
                                     ListView.onReused: pooled=false
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        SungText { heading: true; text: modelData.title; font.pixelSize: Theme.titleLarge; emphasized: true; Layout.fillWidth: true }
+                                        KanadeText { heading: true; text: modelData.title; font.pixelSize: Theme.titleLarge; emphasized: true; Layout.fillWidth: true }
                                         MButton { symbol: "back"; tip: "Previous covers"; enabled: !shelf.atXBeginning; onClicked: shelf.flick(1300,0) }
                                         MButton { symbol: "chevron"; tip: "More covers"; enabled: !shelf.atXEnd; onClicked: shelf.flick(-1300,0) }
                                     }
@@ -1114,7 +1114,7 @@ ApplicationWindow {
                                 ScrollBar.vertical: MScrollBar {}
                                 MSmoothWheel { flick: localGroups }
                                 delegate: ArtCard {required property var entry; width: localGroups.coverExtent; track: entry;openHandler:window.openCollection}
-                                SungText {anchors.centerIn: parent; visible: localGroups.count===0; text:app.collection.query?"No matches":"Import music to browse here"; color:Theme.muted}
+                                KanadeText {anchors.centerIn: parent; visible: localGroups.count===0; text:app.collection.query?"No matches":"Import music to browse here"; color:Theme.muted}
                             }
                             TrackList {
                                 id: tracks; groupDiscs: !!app.albumInfo.multipleDiscs && app.collection.sortKey==="original"; objectName: "tracksView"; anchors.fill: parent; clip: true
@@ -1143,7 +1143,7 @@ ApplicationWindow {
                                         ? Theme.spaceSmall : Theme.spaceLarge
                                     visible: app.collection.count===0 && !app.busy
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; visible: !(window.compactWindow && app.page==="library" && window.libraryTab==="files"); name: app.error?"refresh":app.collection.query || app.page==="search"?"search":"library"; size: 36; ink: Theme.muted }
-                                    SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab.startsWith("sp-")?"Nothing here on Spotify yet":window.libraryTab.startsWith("yt-")?"Nothing in your YouTube library yet":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
+                                    KanadeText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab.startsWith("sp-")?"Nothing here on Spotify yet":window.libraryTab.startsWith("yt-")?"Nothing in your YouTube library yet":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
                                     MButton {
                                         objectName: "emptyStateAction"; anchors.horizontalCenter: parent.horizontalCenter; tonal: true
                                         text: app.collection.query?"Clear filters":app.error && app.canRetry?"Retry":window.libraryTab==="files" && app.page==="library"?"Add music":app.page==="local"?"Find songs":"Search music"
@@ -1168,7 +1168,7 @@ ApplicationWindow {
                                 Column {
                                     anchors.centerIn:parent;spacing:Theme.spaceLarge;visible:playlistGrid.count===0
                                     Icon {anchors.horizontalCenter:parent.horizontalCenter;name:"library";size:36;ink:Theme.muted}
-                                    SungText {anchors.horizontalCenter:parent.horizontalCenter;text:"No playlists yet";color:Theme.muted;font.pixelSize:Theme.bodyLarge}
+                                    KanadeText {anchors.horizontalCenter:parent.horizontalCenter;text:"No playlists yet";color:Theme.muted;font.pixelSize:Theme.bodyLarge}
                                     MButton {objectName:"emptyPlaylistGridAction";anchors.horizontalCenter:parent.horizontalCenter;text:"New playlist";symbol:"plus";filled:true;onClicked:{window.playlistAction="create";playlistName.clear();playlistDialog.open();}}
                                 }
                             }
@@ -1182,14 +1182,14 @@ ApplicationWindow {
                                     RowLayout {
                                         anchors.fill: parent; anchors.margins: 12; spacing: 12
                                         AbstractButton { Layout.preferredWidth: 48; Layout.preferredHeight: 48; focusPolicy: Qt.StrongFocus; Accessible.name: "Open "+modelData.title; contentItem: PlaylistCover { artworks: modelData.remote ? [modelData.art] : (modelData.artworks || []) } background: Item { MFocusRing { targetRadius: Theme.shapeMedium; visible: parent.parent.visualFocus } } onClicked: {if(modelData.remote){window.openCollection(modelData,null);return;}window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} }
-                                        AbstractButton { Layout.fillWidth: true; Layout.fillHeight: true; focusPolicy: Qt.StrongFocus; Accessible.name: modelData.title; background: Item { MFocusRing { targetRadius: Theme.shapeSmall; visible: parent.parent.visualFocus } } onClicked: {if(modelData.remote){window.openCollection(modelData,null);return;}window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} contentItem: Column { spacing: 4; SungText { text: modelData.title; font.pixelSize: Theme.bodyLarge; width: parent.width } SungText { text: modelData.remote?"YouTube playlist":modelData.smart?"Smart playlist":window.countText(modelData.count); color: Theme.muted; font.pixelSize: Theme.bodySmall } } }
+                                        AbstractButton { Layout.fillWidth: true; Layout.fillHeight: true; focusPolicy: Qt.StrongFocus; Accessible.name: modelData.title; background: Item { MFocusRing { targetRadius: Theme.shapeSmall; visible: parent.parent.visualFocus } } onClicked: {if(modelData.remote){window.openCollection(modelData,null);return;}window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} contentItem: Column { spacing: 4; KanadeText { text: modelData.title; font.pixelSize: Theme.bodyLarge; width: parent.width } KanadeText { text: modelData.remote?"YouTube playlist":modelData.smart?"Smart playlist":window.countText(modelData.count); color: Theme.muted; font.pixelSize: Theme.bodySmall } } }
                                         MButton { visible: !modelData.remote; symbol: "more"; tip: "Playlist actions"; onClicked: {window.editPlaylistId=modelData.id;playlistName.text=modelData.title;playlistActions.popup(this,width-playlistActions.width,height+4);} }
                                     }
                                 }
                                 Column {
                                     anchors.centerIn: parent; spacing: 16; visible: app.playlists.length+app.accountPlaylists.length===0
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "library"; size: 36; ink: Theme.muted }
-                                    SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "No playlists yet"; color: Theme.muted; font.pixelSize: Theme.bodyLarge }
+                                    KanadeText { anchors.horizontalCenter: parent.horizontalCenter; text: "No playlists yet"; color: Theme.muted; font.pixelSize: Theme.bodyLarge }
                                     MButton { anchors.horizontalCenter: parent.horizontalCenter; text: "New playlist"; symbol: "plus"; filled: true; onClicked: {window.playlistAction="create";playlistName.clear();playlistDialog.open();} }
                                 }
                             }
@@ -1340,9 +1340,9 @@ ApplicationWindow {
                         y: playerLayout.twoRow ? 94 : 68
                         width: playerLayout.twoRow ? playerLayout.width : playerTransport.width
                         height: 44; spacing: 12
-                        SungText { font.features: {"tnum": 1}; text: app.formatTime(app.position); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34 }
+                        KanadeText { font.features: {"tnum": 1}; text: app.formatTime(app.position); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34 }
                         SeekBar { Layout.fillWidth: true; Layout.minimumWidth: 120; objectName: "seekBar" }
-                        SungText { font.features: {"tnum": 1}; text: app.formatTime(app.duration); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight }
+                        KanadeText { font.features: {"tnum": 1}; text: app.formatTime(app.duration); color: Theme.muted; font.pixelSize: Theme.labelSmall; labelRole: true; Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight }
                     }
                     Item {
                         id: playerRight
@@ -1488,7 +1488,7 @@ ApplicationWindow {
                     readonly property bool opensGroup: !!modelData.group && (index===0 || searchField.suggestions[index-1].group!==modelData.group)
                     readonly property int rowHeight: modelData.origin ? 72 : 56
                     width: suggestionList.width; height: rowHeight+(opensGroup?28:0)
-                    SungText {
+                    KanadeText {
                         objectName: "suggestionGroup_"+index
                         visible: suggestionRow.opensGroup
                         x: 16; width: parent.width-32; height: 28
@@ -1515,8 +1515,8 @@ ApplicationWindow {
                                 Column {
                                     objectName: "suggestionLabels"
                                     width: parent.width; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                                    SungText { width: parent.width; text: modelData.title; color: suggestionRow.highlighted?Theme.secondaryContainerText:Theme.text; font.pixelSize: Theme.bodyLarge }
-                                    SungText { width: parent.width; visible: !!modelData.origin; text: (modelData.artist?modelData.artist+" · ":"")+(modelData.origin||""); font.pixelSize: Theme.bodyMedium; color: suggestionRow.highlighted?Theme.secondaryContainerText:Theme.muted }
+                                    KanadeText { width: parent.width; text: modelData.title; color: suggestionRow.highlighted?Theme.secondaryContainerText:Theme.text; font.pixelSize: Theme.bodyLarge }
+                                    KanadeText { width: parent.width; visible: !!modelData.origin; text: (modelData.artist?modelData.artist+" · ":"")+(modelData.origin||""); font.pixelSize: Theme.bodyMedium; color: suggestionRow.highlighted?Theme.secondaryContainerText:Theme.muted }
                                 }
                             }
                         }
@@ -1557,7 +1557,7 @@ ApplicationWindow {
                 }
             }
             MDivider { objectName: "drawerDivider"; inset: 16; visible: app.pins.length>0; Layout.fillWidth: true; Layout.topMargin: 4 }
-            SungText { visible: app.pins.length>0; text: "Pinned"; color: Theme.muted; font.pixelSize: Theme.titleSmall; typeRole: "titleSmall"; Layout.leftMargin: 16 }
+            KanadeText { visible: app.pins.length>0; text: "Pinned"; color: Theme.muted; font.pixelSize: Theme.titleSmall; typeRole: "titleSmall"; Layout.leftMargin: 16 }
             Repeater {
                 model: app.pins.slice(0,6)
                 MNavigationItem {
@@ -1647,13 +1647,13 @@ ApplicationWindow {
                 onAddSelected: window.addBatch(recentList)
                 Column { anchors.centerIn: parent; spacing: 16; visible: app.recentlyPlayed.count===0
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "history"; size: 36; ink: Theme.muted }
-                    SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing played yet"; color: Theme.muted }
+                    KanadeText { anchors.horizontalCenter: parent.horizontalCenter; text: "Nothing played yet"; color: Theme.muted }
                 }
             }
             RowLayout {
                 visible: window.queueTab==="history" && recentList.selection.count===0
                 Layout.fillWidth: true
-                SungText { objectName: "recentlyPlayedCount"; text: window.countText(app.recentlyPlayed.count); color: Theme.muted; Layout.fillWidth: true }
+                KanadeText { objectName: "recentlyPlayedCount"; text: window.countText(app.recentlyPlayed.count); color: Theme.muted; Layout.fillWidth: true }
                 MButton { objectName: "openFullHistory"; text: "Open history"; onClicked: {window.side="";window.chooseLibrary("history");} }
             }
             TrackList {
@@ -1665,7 +1665,7 @@ ApplicationWindow {
                 onAddSelected: window.addBatch(queueList)
                 Column { anchors.centerIn: parent; spacing: 16; visible: app.queue.count===0
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "queue"; size: 36; ink: Theme.muted }
-                    SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "Your queue is empty"; color: Theme.muted }
+                    KanadeText { anchors.horizontalCenter: parent.horizontalCenter; text: "Your queue is empty"; color: Theme.muted }
                     MButton { anchors.horizontalCenter: parent.horizontalCenter; text: "Search music"; tonal: true; onClicked: window.focusSearch() }
                 }
             }
@@ -1676,11 +1676,11 @@ ApplicationWindow {
                 MButton { objectName: "smartShuffleQueueButton"; symbol: "shuffle"; tip: "Shuffle upcoming · spread out artists"; enabled: app.queue.count-Math.max(0,app.currentIndex+1)>1; onClicked: app.smartShuffleQueue() }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    SungText { objectName: "queueWaitingCount"; text: {const n=Math.max(0,app.queue.count-Math.max(0,app.currentIndex+1));return n+(n===1?" song waiting":" songs waiting");} color: Theme.muted; Layout.fillWidth: true }
+                    KanadeText { objectName: "queueWaitingCount"; text: {const n=Math.max(0,app.queue.count-Math.max(0,app.currentIndex+1));return n+(n===1?" song waiting":" songs waiting");} color: Theme.muted; Layout.fillWidth: true }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2; visible: !!app.queueTime
-                        SungText {objectName:"queueTimeLabel"; text:app.queueTime; color:Theme.muted; font.pixelSize:Theme.bodySmall; Layout.fillWidth:true}
-                        SungText {objectName:"queueEndLabel"; text:app.queueEnd; visible:!!text; color:Theme.muted; font.pixelSize:Theme.bodySmall; Layout.fillWidth:true}
+                        KanadeText {objectName:"queueTimeLabel"; text:app.queueTime; color:Theme.muted; font.pixelSize:Theme.bodySmall; Layout.fillWidth:true}
+                        KanadeText {objectName:"queueEndLabel"; text:app.queueEnd; visible:!!text; color:Theme.muted; font.pixelSize:Theme.bodySmall; Layout.fillWidth:true}
                     }
                 }
                 MButton { text: "Clear"; enabled: app.queue.count>0; onClicked: app.clearQueue() }
@@ -1697,8 +1697,8 @@ ApplicationWindow {
             ColumnLayout {
                 width: nowScroll.availableWidth; spacing: 16
                 Artwork { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: Math.min(320,nowScroll.availableWidth); Layout.preferredHeight: width; url: app.current.art || ""; motionUrl: app.currentMotionArt || ""; radius: Theme.shapeExtraLarge; pixels: 650; highResolution:true;crossfade:true; fit:app.currentArtworkFit }
-                SungText { text: app.current.title || "Nothing playing"; Layout.fillWidth: true; font.pixelSize: Theme.headlineSmall; emphasized: true; wrapMode: Text.Wrap; elide: Text.ElideNone }
-                SungText { text: app.current.artist || ""; Layout.fillWidth: true; font.pixelSize: Theme.bodyLarge; color: Theme.muted }
+                KanadeText { text: app.current.title || "Nothing playing"; Layout.fillWidth: true; font.pixelSize: Theme.headlineSmall; emphasized: true; wrapMode: Text.Wrap; elide: Text.ElideNone }
+                KanadeText { text: app.current.artist || ""; Layout.fillWidth: true; font.pixelSize: Theme.bodyLarge; color: Theme.muted }
                 RowLayout {
                     Layout.fillWidth: true
                     MButton { symbol: "heart"; tip: app.liked?"Unlike":"Like"; toggle: true; selected: app.liked; onClicked: app.toggleLike(app.current) }
@@ -1714,15 +1714,15 @@ ApplicationWindow {
                         delegate: Item {
                             required property var modelData
                             Layout.columnSpan: 2; Layout.fillWidth: true; implicitHeight: Math.max(rowLabel.implicitHeight, rowValue.implicitHeight)
-                            SungText { id: rowLabel; width: 96; text: modelData.label; color: Theme.muted; font.pixelSize: Theme.labelMedium; labelRole: true }
-                            SungText { id: rowValue; x: 112; width: parent.width - 112; text: modelData.value; font.pixelSize: Theme.bodyMedium; wrapMode: Text.Wrap }
+                            KanadeText { id: rowLabel; width: 96; text: modelData.label; color: Theme.muted; font.pixelSize: Theme.labelMedium; labelRole: true }
+                            KanadeText { id: rowValue; x: 112; width: parent.width - 112; text: modelData.value; font.pixelSize: Theme.bodyMedium; wrapMode: Text.Wrap }
                         }
                     }
                 }
                 MButton { objectName: "nowAllDetails"; text: "All track details"; visible: app.currentIndex >= 0; onClicked: trackDetails.inspect(app.current) }
                 RowLayout {
                     Layout.fillWidth: true; Layout.topMargin: 8; visible: nowScroll.upNext.length > 0
-                    SungText { text: "Up next"; Layout.fillWidth: true; font.pixelSize: Theme.titleSmall; typeRole: "titleSmall" }
+                    KanadeText { text: "Up next"; Layout.fillWidth: true; font.pixelSize: Theme.titleSmall; typeRole: "titleSmall" }
                     MButton { objectName: "nowOpenQueue"; text: "Queue (" + app.queue.count + ")"; onClicked: { window.queueTab = "next"; window.side = "queue" } }
                 }
                 Repeater {
@@ -1739,8 +1739,8 @@ ApplicationWindow {
                             Artwork { Layout.preferredWidth: 40; Layout.preferredHeight: 40; url: modelData.track.art || ""; radius: Theme.shapeSmall; pixels: 96 }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                SungText { Layout.fillWidth: true; text: modelData.track.title || ""; elide: Text.ElideRight; font.pixelSize: Theme.bodyMedium }
-                                SungText { Layout.fillWidth: true; text: modelData.track.artist || ""; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.bodySmall }
+                                KanadeText { Layout.fillWidth: true; text: modelData.track.title || ""; elide: Text.ElideRight; font.pixelSize: Theme.bodyMedium }
+                                KanadeText { Layout.fillWidth: true; text: modelData.track.artist || ""; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.bodySmall }
                             }
                             MButton { symbol: "close"; tip: "Remove from queue"; onClicked: app.removeQueueRows([modelData.index]) }
                         }
@@ -1779,7 +1779,7 @@ ApplicationWindow {
         spacing: Theme.sideSheetTopSpacing
         RowLayout {
             Layout.fillWidth: true
-            SungText {heading: true; objectName: "sidePanelTitle"; text: window.side==="queue"?"Queue":window.side==="lyrics"?"Lyrics":"Now playing"; font.pixelSize: Theme.titleLarge; emphasized: true; Layout.fillWidth: true }
+            KanadeText {heading: true; objectName: "sidePanelTitle"; text: window.side==="queue"?"Queue":window.side==="lyrics"?"Lyrics":"Now playing"; font.pixelSize: Theme.titleLarge; emphasized: true; Layout.fillWidth: true }
             MButton { objectName: "revealPlayingButton"; text: "Playing"; tip: "Show playing song · Ctrl+J"; visible: window.side==="queue" && window.queueTab==="next"; enabled: app.currentIndex>=0; onClicked: window.revealPlaying() }
             MButton { objectName: "lyricSearchButton"; symbol: "search"; tip: "Find in lyrics"; visible: window.side==="lyrics"; enabled: !!app.lyrics; onClicked: {if(sideLoader.item)sideLoader.item.openSearch();} }
             MButton { objectName: "lyricTimingButton"; symbol: "settings"; tip: "Lyric timing · saved for this song"; visible: window.side==="lyrics" && !!app.current.id; onClicked: lyricTimingDialog.open() }
@@ -1869,10 +1869,10 @@ ApplicationWindow {
                     visible: !pooled
                     ListView.onPooled: pooled=true
                     ListView.onReused: pooled=false
-                    SungText { text: modelData; Layout.fillWidth: true; elide: Text.ElideMiddle }
+                    KanadeText { text: modelData; Layout.fillWidth: true; elide: Text.ElideMiddle }
                     MButton { symbol: "close"; tip: "Forget folder; keep songs"; enabled: !app.importingLocal; onClicked: app.forgetMusicFolder(modelData) }
                 }
-                SungText { anchors.centerIn: parent; visible: app.musicFolders.length===0; text: "Add a folder to import its music"; color: Theme.muted }
+                KanadeText { anchors.centerIn: parent; visible: app.musicFolders.length===0; text: "Add a folder to import its music"; color: Theme.muted }
             }
             MButton { objectName: "addMusicFolderButton"; text: "Add folder…"; symbol: "plus"; tonal: true; enabled: !app.importingLocal; onClicked: {musicFoldersDialog.close();musicFolderPath.clear();musicFolderEntry.pathError="";musicFolderEntry.open();} }
         }
@@ -1956,12 +1956,12 @@ ApplicationWindow {
                         opacity: (cleanupContent.removeDuplicates&&modelData.duplicate)||(cleanupContent.removeMissing&&modelData.missing)?1:0.6
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 4
-                            SungText { text: modelData.title; Layout.fillWidth: true; elide: Text.ElideRight }
-                            SungText { text: [modelData.duplicate?"Duplicate":"",modelData.missing?"Missing file":""].filter(Boolean).join(" · "); color: Theme.muted; font.pixelSize: Theme.labelMedium }
+                            KanadeText { text: modelData.title; Layout.fillWidth: true; elide: Text.ElideRight }
+                            KanadeText { text: [modelData.duplicate?"Duplicate":"",modelData.missing?"Missing file":""].filter(Boolean).join(" · "); color: Theme.muted; font.pixelSize: Theme.labelMedium }
                         }
                         MButton { text: "Locate…"; visible: modelData.missing; enabled: !app.importingLocal; onClicked: {window.menuItem=modelData;window.openFileDialog("locate");} }
                     }
-                    SungText { anchors.centerIn: parent; text: app.cleanupBusy?"Checking playlist…":"No duplicates or missing files"; visible: app.cleanupBusy||app.cleanupItems.length===0; color: Theme.muted }
+                    KanadeText { anchors.centerIn: parent; text: app.cleanupBusy?"Checking playlist…":"No duplicates or missing files"; visible: app.cleanupBusy||app.cleanupItems.length===0; color: Theme.muted }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -2065,19 +2065,19 @@ ApplicationWindow {
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
                     property bool hasMatches: settingsDialog.matches("Navigation top bar sidebar rail destinations") || settingsDialog.matches("Appearance theme system Noctalia light dark") || settingsDialog.matches("Appearance artwork accent color") || settingsDialog.matches("Accent color source palette") || settingsDialog.matches("Ambient artwork backdrop immersive now playing") || settingsDialog.matches("Backdrop follows the music audio") || settingsDialog.matches("Album covers for music videos YouTube") || settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content") || settingsDialog.matches("Contrast standard medium high accessibility") || settingsDialog.matches("Density compact comfortable spacing") || settingsDialog.matches("Pointer density precise mouse touch target") || settingsDialog.matches("Current view layout density grid list") || (!!app.current.id && settingsDialog.matches("Current artwork")) || settingsDialog.matches("Animated album artwork") || settingsDialog.matches("Online animated covers YouTube") || settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover") || settingsDialog.matches("Animations") || settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===0
-                    SungText {objectName:"settingsAppearanceHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Appearance";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsAppearanceHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Appearance";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options0;objectName:"settingsRows0";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
-                SungText { visible: settingsDialog.matches("Navigation top bar sidebar rail destinations"); text: "Navigation"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
+                KanadeText { visible: settingsDialog.matches("Navigation top bar sidebar rail destinations"); text: "Navigation"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Navigation top bar sidebar rail destinations");accessibleName:"Navigation";options:[{key:false,label:"Top bar",name:"navigationTop"},{key:true,label:"Sidebar",name:"navigationSidebar"}];value:app.sidebarNavigation;onChosen:value=>app.sidebarNavigation=value}
-                SungText { visible: settingsDialog.matches("Appearance theme system Noctalia light dark"); text: "Theme"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
+                KanadeText { visible: settingsDialog.matches("Appearance theme system Noctalia light dark"); text: "Theme"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Appearance theme system Noctalia light dark"); accessibleName:"Theme"; options:[{key:"system",label:desktopTheme.available?"Noctalia":"System",name:"themeSystem"},{key:"light",label:"Light",name:"themeLight"},{key:"dark",label:"Dark",name:"themeDark"}]; value:app.theme; onChosen:value=>app.theme=value }
 
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"artworkAccentSwitch"; text:"Use artwork accent"; checked:app.artworkAccent; onToggled:app.artworkAccent=checked; visible:settingsDialog.matches("Appearance artwork accent color") }
-                SungText {objectName:"accentColorHeading";text:"Accent color";visible:settingsDialog.matches("Accent color source palette");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium";Layout.topMargin:4}
+                KanadeText {objectName:"accentColorHeading";text:"Accent color";visible:settingsDialog.matches("Accent color source palette");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium";Layout.topMargin:4}
                 AccentPicker {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Accent color source palette")}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"ambientBackdropSwitch"; text:"Ambient artwork backdrop"; checked:app.ambientBackdrop; onToggled:app.ambientBackdrop=checked; visible:settingsDialog.matches("Ambient artwork backdrop immersive now playing") }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"backdropPulseSwitch"; text:"Backdrop follows the music"; checked:app.backdropPulse; enabled:app.ambientBackdrop; onToggled:app.backdropPulse=checked; visible:settingsDialog.matches("Backdrop follows the music audio") }
-                SungText {text:"Color scheme";visible:settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
+                KanadeText {text:"Color scheme";visible:settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"colorVariantControl"
                     visible:settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content")
@@ -2089,7 +2089,7 @@ ApplicationWindow {
                              {key:"content",label:"Faithful",name:"variantContent"}]
                     value:app.colorVariant; onChosen:value=>app.colorVariant=value
                 }
-                SungText {text:"Contrast";visible:settingsDialog.matches("Contrast standard medium high accessibility");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
+                KanadeText {text:"Contrast";visible:settingsDialog.matches("Contrast standard medium high accessibility");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"contrastControl"
                     visible:settingsDialog.matches("Contrast standard medium high accessibility")
@@ -2099,9 +2099,9 @@ ApplicationWindow {
                              {key:1,label:"High",name:"contrastHigh"}]
                     value:app.colorContrast; onChosen:value=>app.colorContrast=value
                 }
-                SungText {text:"Density";visible:settingsDialog.matches("Density compact comfortable spacing");font.pixelSize:Theme.bodyLarge;emphasized: true}
+                KanadeText {text:"Density";visible:settingsDialog.matches("Density compact comfortable spacing");font.pixelSize:Theme.bodyLarge;emphasized: true}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Density compact comfortable spacing");accessibleName:"Density";options:[{key:false,label:"Comfortable",name:"densityComfortable"},{key:true,label:"Compact",name:"densityCompact"}];value:app.compactDensity;onChosen:value=>app.compactDensity=value}
-                SungText {text:"Pointer";visible:settingsDialog.matches("Pointer density precise mouse touch target");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
+                KanadeText {text:"Pointer";visible:settingsDialog.matches("Pointer density precise mouse touch target");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"pointerControl"
                     visible:settingsDialog.matches("Pointer density precise mouse touch target")
@@ -2114,7 +2114,7 @@ ApplicationWindow {
                 MSettingRow {opens:true;text:"Current artwork";visible:!!app.current.id && settingsDialog.matches("Current artwork");onClicked:{settingsDialog.close();artworkControls.open();}}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "animatedArtworkSwitch"; visible: settingsDialog.matches("Animated album artwork"); text: "Animated album artwork"; checked: app.animatedArtwork; onToggled: app.animatedArtwork=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "onlineArtworkSwitch"; visible: settingsDialog.matches("Online animated covers YouTube"); text: "Online animated covers"; checked: app.onlineArtwork; onToggled: app.onlineArtwork=checked }
-                SungText {text:"Motion layout video";visible:settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover");font.pixelSize:Theme.bodyLarge;emphasized:true;Layout.topMargin:4}
+                KanadeText {text:"Motion layout video";visible:settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover");font.pixelSize:Theme.bodyLarge;emphasized:true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"motionQualityControl"
                     visible:settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover")
@@ -2136,15 +2136,15 @@ ApplicationWindow {
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
                     property bool hasMatches: settingsDialog.matches("Autoplay similar songs") || settingsDialog.matches("Track notifications") || settingsDialog.matches("Volume step") || settingsDialog.matches("Playback speed rate") || settingsDialog.matches("Sleep timer") || settingsDialog.matches("Pause headphones audio output disconnects") || settingsDialog.matches("Audio output device speakers headphones") || settingsDialog.matches("Prepare next track") || settingsDialog.matches("Gapless playback join pause between songs") || settingsDialog.matches("Crossfade overlap songs fade") || settingsDialog.matches("Volume normalization loudness level ReplayGain") || settingsDialog.matches("Resume recordings over 20 minutes mixes sets position") || settingsDialog.matches("Find missing lyrics on LRCLIB") || settingsDialog.matches("Sleep timer fade out volume")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===1
-                    SungText {objectName:"settingsPlaybackHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Playback";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsPlaybackHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Playback";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options1;objectName:"settingsRows1";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Autoplay similar songs"); text: "Autoplay similar songs"; checked: app.autoplay; onToggled: app.autoplay=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Track notifications"); objectName: "trackNotificationsSwitch"; text: "Track notifications"; checked: app.trackNotifications; onToggled: app.trackNotifications=checked }
-                RowLayout { visible: settingsDialog.matches("Volume step"); Layout.fillWidth: true;Layout.minimumWidth:0; SungText { text: "Volume step"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "volumeStepButton"; text: app.volumeStep+"%"; tonal: true; onClicked: volumeStepMenu.popup(this,width-volumeStepMenu.width,height+4) } }
-                RowLayout { visible: settingsDialog.matches("Playback speed rate"); Layout.fillWidth: true;Layout.minimumWidth:0; SungText { text: "Playback speed"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "playbackSpeedButton"; text: Number(app.playbackRate.toFixed(2))+"×"; tonal: true; onClicked: rateDialog.open() } }
-                RowLayout { visible: settingsDialog.matches("Audio output device speakers headphones"); Layout.fillWidth: true;Layout.minimumWidth:0; SungText { text: "Audio output"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "audioDeviceButton"; text: app.audioDeviceName; tip: "Audio output"; tonal: true; onClicked: audioDeviceDialog.open() } }
+                RowLayout { visible: settingsDialog.matches("Volume step"); Layout.fillWidth: true;Layout.minimumWidth:0; KanadeText { text: "Volume step"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "volumeStepButton"; text: app.volumeStep+"%"; tonal: true; onClicked: volumeStepMenu.popup(this,width-volumeStepMenu.width,height+4) } }
+                RowLayout { visible: settingsDialog.matches("Playback speed rate"); Layout.fillWidth: true;Layout.minimumWidth:0; KanadeText { text: "Playback speed"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "playbackSpeedButton"; text: Number(app.playbackRate.toFixed(2))+"×"; tonal: true; onClicked: rateDialog.open() } }
+                RowLayout { visible: settingsDialog.matches("Audio output device speakers headphones"); Layout.fillWidth: true;Layout.minimumWidth:0; KanadeText { text: "Audio output"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "audioDeviceButton"; text: app.audioDeviceName; tip: "Audio output"; tonal: true; onClicked: audioDeviceDialog.open() } }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0;objectName:"disconnectSwitch";text:"Pause when audio output disconnects";hint:"Unplugging headphones or losing a Bluetooth device stops playback instead of switching it to the speakers.";checked:app.pauseOnDisconnect;onToggled:app.pauseOnDisconnect=checked;visible:settingsDialog.matches("Pause headphones audio output disconnects")}
-                RowLayout { visible: settingsDialog.matches("Sleep timer"); Layout.fillWidth: true;Layout.minimumWidth:0; SungText { text: "Sleep timer"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "sleepTimerButton"; text: app.sleepStatus; tonal: true; onClicked: sleepMenu.popup(this,width-sleepMenu.width,height+4) } }
+                RowLayout { visible: settingsDialog.matches("Sleep timer"); Layout.fillWidth: true;Layout.minimumWidth:0; KanadeText { text: "Sleep timer"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true } MButton { objectName: "sleepTimerButton"; text: app.sleepStatus; tonal: true; onClicked: sleepMenu.popup(this,width-sleepMenu.width,height+4) } }
                 MSwitch {objectName:"sleepFadeSwitch";Layout.fillWidth:true;Layout.minimumWidth:0;text:"Fade out before sleep";hint:"The last minute before the sleep timer ends fades the volume down rather than cutting it.";checked:app.sleepFade;onToggled:app.sleepFade=checked;visible:settingsDialog.matches("Sleep timer fade out volume")}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"volumeNormalizationSwitch"; visible: settingsDialog.matches("Volume normalization loudness level ReplayGain"); text: "Volume normalization"; hint: "Uses the ReplayGain loudness written into a file, where there is one, so songs from different albums play at a similar level."; checked: app.volumeNormalization; onToggled: app.volumeNormalization=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"resumeLongTracksSwitch"; visible: settingsDialog.matches("Resume recordings over 20 minutes mixes sets position"); text: "Resume recordings over 20 minutes"; hint: "Mixes, sets and long recordings start again where you left them instead of from the beginning."; checked: app.resumeLongTracks; onToggled: app.resumeLongTracks=checked }
@@ -2154,8 +2154,8 @@ ApplicationWindow {
                     visible: settingsDialog.matches("Crossfade overlap songs fade"); Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 2
                     RowLayout {
                         Layout.fillWidth: true
-                        SungText { text: "Crossfade"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true }
-                        SungText { objectName: "crossfadeValue"; text: app.crossfadeSeconds>0 ? app.crossfadeSeconds+" s" : "Off"; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
+                        KanadeText { text: "Crossfade"; font.pixelSize: Theme.bodyLarge; Layout.fillWidth: true }
+                        KanadeText { objectName: "crossfadeValue"; text: app.crossfadeSeconds>0 ? app.crossfadeSeconds+" s" : "Off"; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
                     }
                     SettingSlider {
                         objectName: "crossfadeSlider"; Layout.fillWidth: true
@@ -2164,7 +2164,7 @@ ApplicationWindow {
                         value: app.crossfadeSeconds; onMoved: app.crossfadeSeconds=value
                         Accessible.name: "Crossfade seconds"
                     }
-                    SungText { text: "Songs overlap as one ends and the next begins, except inside an album and into an autoplay suggestion, which are joined instead."; color: Theme.muted; font.pixelSize: Theme.bodyMedium; Layout.fillWidth: true; wrapMode: Text.Wrap; visible: app.crossfadeSeconds>0 }
+                    KanadeText { text: "Songs overlap as one ends and the next begins, except inside an album and into an autoplay suggestion, which are joined instead."; color: Theme.muted; font.pixelSize: Theme.bodyMedium; Layout.fillWidth: true; wrapMode: Text.Wrap; visible: app.crossfadeSeconds>0 }
                 }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Prepare next track"); text: "Prepare next track"; hint: "Resolves and buffers the next song while the current one plays, which is what makes the join between them immediate."; checked: app.prepareNext; onToggled: app.prepareNext=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Find missing lyrics on LRCLIB"); text: "Find missing lyrics on LRCLIB"; hint: "Songs with no lyrics of their own are looked up on LRCLIB, which sends the title and artist to that service."; checked: app.lyricsFallback; onToggled: app.lyricsFallback=checked }
@@ -2175,11 +2175,11 @@ ApplicationWindow {
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
                     property bool hasMatches: settingsDialog.matches("Music folders import manage") || settingsDialog.matches("Update music folders automatically watch") || settingsDialog.matches("Start page Home local liked") || settingsDialog.matches("Customize Home sections order") || settingsDialog.matches("Listening sessions saved queues") || settingsDialog.matches("Listening statistics top artists albums time")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===2
-                    SungText {objectName:"settingsLibraryHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Library";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsLibraryHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Library";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options2;objectName:"settingsRows2";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                 MSettingRow {opens:true;text:"Music folders";visible:settingsDialog.matches("Music folders import manage");onClicked:{settingsDialog.close();musicFoldersDialog.open();}}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; text: "Update music folders automatically"; visible: settingsDialog.matches("Update music folders automatically watch"); checked: app.watchMusicFolders; onToggled: app.watchMusicFolders=checked }
-                SungText {text:"Start page";visible:settingsDialog.matches("Start page Home local liked");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium"}
+                KanadeText {text:"Start page";visible:settingsDialog.matches("Start page Home local liked");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium"}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Start page Home local liked");accessibleName:"Start page"; options:[{key:"home",label:"Home",name:"startPage_home"},{key:"files",label:"Local",name:"startPage_files"},{key:"favorites",label:"Liked",name:"startPage_favorites"}];value:app.startPage;onChosen:value=>app.startPage=value}
                 MSettingRow {opens:true;text:"Customize Home";visible:settingsDialog.matches("Customize Home sections order");onClicked:{settingsDialog.close();app.home();homeEditor.open();}}
                 MSettingRow {opens:true;objectName:"sessionsButton";text:"Listening sessions";visible:settingsDialog.matches("Listening sessions saved queues");onClicked:{settingsDialog.close();sessionsDialog.open();}}
@@ -2191,7 +2191,7 @@ ApplicationWindow {
                     Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                     property bool hasMatches:settingsDialog.matches("Keyboard shortcuts keys help") || settingsDialog.matches("Quick actions commands playlists") || settingsDialog.matches("Type to jump in lists keyboard")
                     visible:settingsDialog.searchQuery.trim()?hasMatches:settingsDialog.category===3
-                    SungText {objectName:"settingsKeyboardHeading";heading:true;visible:!!settingsDialog.searchQuery.trim();text:"Keyboard";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsKeyboardHeading";heading:true;visible:!!settingsDialog.searchQuery.trim();text:"Keyboard";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {objectName:"settingsRowsKeyboard";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                         MSettingRow {opens:true;objectName:"shortcutHelpButton";text:"Keyboard shortcuts";visible:settingsDialog.matches("Keyboard shortcuts keys help");onClicked:{settingsDialog.close();shortcutHelp.open()}}
                         MSettingRow {opens:true;text:"Quick actions · Ctrl+Shift+P";visible:settingsDialog.matches("Quick actions commands playlists");onClicked:{settingsDialog.close();commandPalette.open();}}
@@ -2203,10 +2203,10 @@ ApplicationWindow {
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
                     property bool hasMatches: settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate") || settingsDialog.matches("Spotify sign in client id account")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===4
-                    SungText {objectName:"settingsConnectionsHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Connections";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsConnectionsHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Connections";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options3;objectName:"settingsRows3";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
-                SungText {objectName:"youtubeGroupHeading"; visible: settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "YouTube"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
-                SungText { visible: settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "Streaming quality"; font.pixelSize: Theme.titleMedium; typeRole:"titleMedium" }
+                KanadeText {objectName:"youtubeGroupHeading"; visible: settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "YouTube"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
+                KanadeText { visible: settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "Streaming quality"; font.pixelSize: Theme.titleMedium; typeRole:"titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"streamingQualityControl"
                     visible: settingsDialog.matches("YouTube streaming quality standard data saver bitrate")
@@ -2216,33 +2216,33 @@ ApplicationWindow {
                     value:app.streamingQuality; onChosen:value=>app.streamingQuality=value
                 }
                 MSettingRow {opens:true;objectName:"youtubeSignInButton";text:"Sign in";visible:!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:{settingsDialog.close();youtubeSignIn.open()}}
-                SungText {objectName:"youtubeAccountName";visible:!!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");text:"Signed in as "+app.youtubeAccount;Layout.fillWidth:true;Layout.minimumWidth:0;font.pixelSize:Theme.bodyLarge;typeRole:"bodyLarge"}
+                KanadeText {objectName:"youtubeAccountName";visible:!!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");text:"Signed in as "+app.youtubeAccount;Layout.fillWidth:true;Layout.minimumWidth:0;font.pixelSize:Theme.bodyLarge;typeRole:"bodyLarge"}
                 MSettingRow {objectName:"youtubeSignOutButton";text:"Sign out";visible:!!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
                 MSettingRow {opens:true;objectName:"cookieButton";text:app.cookies?"Replace cookies":"Import cookies";visible:settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:window.openFileDialog("cookies")}
                 MSettingRow {text:"Remove cookies";visible:!!app.cookies && !app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
-                SungText { visible: settingsDialog.matches("YouTube cookies import replace remove sign in"); text: "Signing in adds your liked songs and keeps likes in step with your account. A cookies.txt also covers tracks that require sign-in. Playlists and history stay on this device."; wrapMode: Text.Wrap; Layout.fillWidth: true;Layout.minimumWidth:0; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
-                SungText {objectName:"spotifyGroupHeading"; visible: settingsDialog.matches("Spotify sign in client id account"); text: "Spotify"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
+                KanadeText { visible: settingsDialog.matches("YouTube cookies import replace remove sign in"); text: "Signing in adds your liked songs and keeps likes in step with your account. A cookies.txt also covers tracks that require sign-in. Playlists and history stay on this device."; wrapMode: Text.Wrap; Layout.fillWidth: true;Layout.minimumWidth:0; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
+                KanadeText {objectName:"spotifyGroupHeading"; visible: settingsDialog.matches("Spotify sign in client id account"); text: "Spotify"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
                 MSettingRow {opens:true; objectName:"spotifyDashboardButton"; text:"Open Spotify dashboard"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:Qt.openUrlExternally("https://developer.spotify.com/dashboard")}
                 MTextField {objectName:"spotifyClientId"; Layout.fillWidth:true; Layout.minimumWidth:0; label:"Client ID"; text:app.spotify.clientId; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); enabled:!app.spotify.busy; supporting:"From your app on developer.spotify.com/dashboard"; onEditingFinished:app.spotify.setClientId(text)}
-                SungText {objectName:"spotifyRedirectHint"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Register this redirect URI on the app, with Web API ticked: "+app.spotify.redirectUri; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
+                KanadeText {objectName:"spotifyRedirectHint"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Register this redirect URI on the app, with Web API ticked: "+app.spotify.redirectUri; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
                 MSettingRow {objectName:"spotifyCopyRedirect"; text:"Copy redirect URI"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.copyRedirectUri()}
                 MSettingRow {objectName:"spotifySignInButton"; text:app.spotify.busy?"Waiting for browser, tap to cancel":"Sign in with Spotify"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.busy?app.spotify.cancel():app.spotify.signIn()}
-                SungText {objectName:"spotifyAccountName"; visible:app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Signed in as "+app.spotify.account+(app.spotify.product && app.spotify.product!=="premium"?" ("+app.spotify.product+", Premium is needed to play)":""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; font.pixelSize:Theme.bodyLarge; typeRole:"bodyLarge"}
+                KanadeText {objectName:"spotifyAccountName"; visible:app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Signed in as "+app.spotify.account+(app.spotify.product && app.spotify.product!=="premium"?" ("+app.spotify.product+", Premium is needed to play)":""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; font.pixelSize:Theme.bodyLarge; typeRole:"bodyLarge"}
                 MSettingRow {objectName:"spotifySignOutButton"; text:"Sign out of Spotify"; visible:app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.signOut()}
-                SungText {objectName:"spotifyStatus"; visible:!!app.spotify.status && settingsDialog.matches("Spotify sign in client id account"); text:app.spotify.status; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
+                KanadeText {objectName:"spotifyStatus"; visible:!!app.spotify.status && settingsDialog.matches("Spotify sign in client id account"); text:app.spotify.status; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
                 MSettingRow {opens:true; objectName:"spotifySoloistKeyPage"; text:"Open Soloist key page"; visible:soloistKey.visible; onClicked:Qt.openUrlExternally("https://developer.spotify.com/dashboard/soloist")}
                 MTextField {id:soloistKey; objectName:"spotifySoloistKey"; Layout.fillWidth:true; Layout.minimumWidth:0; label:"Soloist key"; echoMode:TextInput.Password; visible:app.spotify.signedIn && (!app.soloist.installed || !app.soloist.keySaved) && !app.soloist.busy && settingsDialog.matches("Spotify sign in client id account"); supporting:"From developer.spotify.com/dashboard/soloist"}
                 MSettingRow {objectName:"spotifySoloistSetup"; text:"Download and start Soloist"; visible:soloistKey.visible; enabled:soloistKey.text.trim().length>0; onClicked:{app.soloist.setup(soloistKey.text);soloistKey.clear()}}
                 MSettingRow {objectName:"spotifySoloistToggle"; text:app.soloist.enabled?"Stop Soloist":"Start Soloist"; visible:app.spotify.signedIn && app.soloist.installed && app.soloist.keySaved && !app.soloist.busy && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.soloist.enabled?app.soloist.stop():app.soloist.start()}
-                SungText {objectName:"spotifySoloistStatus"; visible:app.spotify.signedIn && !!app.soloist.status && settingsDialog.matches("Spotify sign in client id account"); text:app.soloist.status+(app.soloist.state==="installing" && app.soloist.progress>0 && app.soloist.progress<1 ? " "+Math.round(app.soloist.progress*100)+"%" : ""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
+                KanadeText {objectName:"spotifySoloistStatus"; visible:app.spotify.signedIn && !!app.soloist.status && settingsDialog.matches("Spotify sign in client id account"); text:app.soloist.status+(app.soloist.state==="installing" && app.soloist.progress>0 && app.soloist.progress<1 ? " "+Math.round(app.soloist.progress*100)+"%" : ""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
                     }
                 }
                 ColumnLayout {
                     id: settingsGroup4; objectName:"settingsGroup4"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    property bool hasMatches: settingsDialog.matches("Pause history this session privacy") || settingsDialog.matches("Keep played songs offline storage disk") || settingsDialog.matches("Clear kept songs offline storage") || settingsDialog.matches("Clear artwork cache") || settingsDialog.matches("Clear history") || settingsDialog.matches("Export library backup") || settingsDialog.matches("Import library restore") || settingsDialog.matches("Sung version")
+                    property bool hasMatches: settingsDialog.matches("Pause history this session privacy") || settingsDialog.matches("Keep played songs offline storage disk") || settingsDialog.matches("Clear kept songs offline storage") || settingsDialog.matches("Clear artwork cache") || settingsDialog.matches("Clear history") || settingsDialog.matches("Export library backup") || settingsDialog.matches("Import library restore") || settingsDialog.matches("Kanade version")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===5
-                    SungText {objectName:"settingsPrivacyHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Privacy & data";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
+                    KanadeText {objectName:"settingsPrivacyHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Privacy & data";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options4;objectName:"settingsRows4";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Pause history this session privacy"); objectName: "historyPauseSwitch"; text: "Pause history this session"; checked: app.historyPaused; onToggled: app.historyPaused=checked }
                 MExposedDropdown { Layout.fillWidth:true;Layout.minimumWidth:0; labelSurface:Theme.high; objectName:"keepPlayedPicker"; fieldName:"keepPlayedButton"; implicitHeight:48; label:"Keep played songs offline"; visible:settingsDialog.matches("Keep played songs offline storage disk"); options:[{key:0,label:"Off",name:"keepPlayedOff"},{key:512,label:"512 MB",name:"keepPlayed512"},{key:1024,label:"1 GB",name:"keepPlayed1024"},{key:4096,label:"4 GB",name:"keepPlayed4096"},{key:16384,label:"16 GB",name:"keepPlayed16384"}]; value:app.keepPlayedMb; onChosen:key=>app.keepPlayedMb=key }
@@ -2251,10 +2251,10 @@ ApplicationWindow {
                 MSettingRow {objectName:"clearHistoryButton";text:"Clear history";visible:settingsDialog.matches("Clear history");onClicked:app.clearHistory()}
                 MSettingRow {opens:true;objectName:"exportLibraryButton";text:"Export library";visible:settingsDialog.matches("Export library backup");onClicked:window.openFileDialog("export")}
                 MSettingRow {opens:true;objectName:"importLibraryButton";text:"Import library";visible:settingsDialog.matches("Import library restore");onClicked:window.openFileDialog("import")}
-                SungText { objectName:"settingsVersion"; visible: settingsDialog.matches("Sung version"); text: "Sung " + Qt.application.version; color: Theme.muted; font.pixelSize: Theme.labelMedium; Layout.topMargin: 12 }
+                KanadeText { objectName:"settingsVersion"; visible: settingsDialog.matches("Kanade version"); text: "Kanade " + Qt.application.version; color: Theme.muted; font.pixelSize: Theme.labelMedium; Layout.topMargin: 12 }
                     }
                 }
-                SungText { objectName: "settingsNoResults"; text: "No settings found"; color: Theme.muted; visible: {settingsDialog.searchQuery;return !!settingsDialog.searchQuery.trim() && !settingsGroup0.hasMatches && !settingsGroup1.hasMatches && !settingsGroup2.hasMatches && !settingsGroupKeyboard.hasMatches && !settingsGroup3.hasMatches && !settingsGroup4.hasMatches;} }
+                KanadeText { objectName: "settingsNoResults"; text: "No settings found"; color: Theme.muted; visible: {settingsDialog.searchQuery;return !!settingsDialog.searchQuery.trim() && !settingsGroup0.hasMatches && !settingsGroup1.hasMatches && !settingsGroup2.hasMatches && !settingsGroupKeyboard.hasMatches && !settingsGroup3.hasMatches && !settingsGroup4.hasMatches;} }
             }
         }
         }
@@ -2274,8 +2274,8 @@ ApplicationWindow {
         }
         contentItem: ColumnLayout {
             spacing: 12
-            SungText { objectName: "trimTitle"; text: trimDialog.track.title || ""; Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
-            SungText { objectName: "trimValue"; text: (trimDialog.trim>0?"+":"")+Number(trimDialog.trim).toFixed(1)+" dB"; font.pixelSize: Theme.headlineLarge; Layout.alignment: Qt.AlignHCenter }
+            KanadeText { objectName: "trimTitle"; text: trimDialog.track.title || ""; Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
+            KanadeText { objectName: "trimValue"; text: (trimDialog.trim>0?"+":"")+Number(trimDialog.trim).toFixed(1)+" dB"; font.pixelSize: Theme.headlineLarge; Layout.alignment: Qt.AlignHCenter }
             SettingSlider {
                 objectName: "trimSlider"; from: -12; to: 12; stepSize: 0.5
                 value: trimDialog.trim; Layout.fillWidth: true
@@ -2283,7 +2283,7 @@ ApplicationWindow {
                 Accessible.name: "Volume trim in decibels"
             }
             MButton { objectName: "trimReset"; text: "Reset"; Layout.alignment: Qt.AlignHCenter; enabled: !!trimDialog.trim; onClicked: {trimDialog.trim=0;app.setTrackTrim(trimDialog.trackId,0);} }
-            SungText { Layout.fillWidth: true; text: "Kept for this song alone, on top of any automatic levelling."; color: Theme.muted; font.pixelSize: Theme.labelMedium; wrapMode: Text.Wrap }
+            KanadeText { Layout.fillWidth: true; text: "Kept for this song alone, on top of any automatic levelling."; color: Theme.muted; font.pixelSize: Theme.labelMedium; wrapMode: Text.Wrap }
         }
     }
     MMenu {
@@ -2312,7 +2312,7 @@ ApplicationWindow {
         }
         onVisibleChanged: announceNewError()
         Connections { target: app; function onErrorChanged() { if (!app.error) errorBar.lastAnnouncedError=""; errorBar.announceNewError() } }
-        SungText { id: errorText; anchors.fill: parent; anchors.margins: 16; anchors.rightMargin: app.canRetry?140:58; text: app.error; wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 5; color: Theme.errorContainerText; font.pixelSize: Theme.bodyMedium }
+        KanadeText { id: errorText; anchors.fill: parent; anchors.margins: 16; anchors.rightMargin: app.canRetry?140:58; text: app.error; wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 5; color: Theme.errorContainerText; font.pixelSize: Theme.bodyMedium }
         MButton { anchors.right: parent.right; anchors.rightMargin: 48; anchors.verticalCenter: parent.verticalCenter; text: "Retry"; visible: app.canRetry; ink: Theme.errorContainerText; onClicked: app.retry() }
         MButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; symbol: "close"; ink: Theme.errorContainerText; tip: "Dismiss error"; onClicked: app.dismissError() }
     }
@@ -2348,7 +2348,7 @@ ApplicationWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.fastEffectsCurve } }
         MButton { id: toastUndo; objectName: "toastUndo"; anchors.right: toastDismiss.left; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; text: "Undo"; ink: Theme.inversePrimary; visible: window.toastHasUndo; onClicked: app.undo() }
         MButton { id: toastDismiss; objectName: "toastDismiss"; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; symbol: "close"; tip: "Dismiss notification"; ink: Theme.inverseSurfaceText; visible: window.toastHasUndo; onClicked: window.toastPending=false }
-        SungText { id: toastLabel; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; anchors.left: parent.left; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: window.toastHasUndo?148:16; wrapMode: Text.Wrap; maximumLineCount: 2; text: window.toastText; font.pixelSize: Theme.bodyMedium; color: Theme.inverseSurfaceText }
+        KanadeText { id: toastLabel; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; anchors.left: parent.left; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: window.toastHasUndo?148:16; wrapMode: Text.Wrap; maximumLineCount: 2; text: window.toastText; font.pixelSize: Theme.bodyMedium; color: Theme.inverseSurfaceText }
     }
     Timer { id: toastTimer; interval: 4000; running: window.toastPending && !window.toastHasUndo && !app.error && !window.modalOpen && !toastHover.hovered && !toastUndo.activeFocus && !toastDismiss.activeFocus; onTriggered: window.toastPending=false }
     Connections { target: app; function onToast(message){window.toastPending=false;window.toastText=message;window.toastPending=true;} function onTrackChanged(){if(window.coverFlying)window.cancelCoverFlight();if(window.side==="lyrics" || window.compactMode || window.immersive)app.fetchLyrics();}
@@ -2382,7 +2382,7 @@ ApplicationWindow {
         property string playlistId: ""
         property var items: []
         property int duplicates: 0
-        contentItem: SungText { id: duplicateLabel; text: duplicateDialog.duplicates+(duplicateDialog.duplicates===1?" song is already included.":" songs are already included."); wrapMode: Text.Wrap }
+        contentItem: KanadeText { id: duplicateLabel; text: duplicateDialog.duplicates+(duplicateDialog.duplicates===1?" song is already included.":" songs are already included."); wrapMode: Text.Wrap }
         onAccepted: {app.addItemsToPlaylist(playlistId,items);items=[];playlistId="";}
         onRejected: {items=[];playlistId="";}
     }
@@ -2420,7 +2420,7 @@ ApplicationWindow {
             sourceComponent: Component {
         ColumnLayout {
             anchors.fill: parent; spacing: 12
-            SungText { text: Number(app.playbackRate.toFixed(2))+"×"; font.pixelSize: Theme.headlineLarge; Layout.alignment: Qt.AlignHCenter }
+            KanadeText { text: Number(app.playbackRate.toFixed(2))+"×"; font.pixelSize: Theme.headlineLarge; Layout.alignment: Qt.AlignHCenter }
             SettingSlider { objectName: "playbackRateSlider"; from: 0.5; to: 2; stepSize: 0.05; value: app.playbackRate; Layout.fillWidth: true; onMoved: app.playbackRate=value; Accessible.name: "Playback speed" }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; spacing: 8
@@ -2446,18 +2446,18 @@ ApplicationWindow {
             width: lyricControls.availableWidth; spacing: 16
             RowLayout {
                 Layout.fillWidth: true
-                SungText { text: "Text size"; Layout.fillWidth: true }
+                KanadeText { text: "Text size"; Layout.fillWidth: true }
                 MButton { objectName: "lyricsSizeSmaller"; text: "A−"; tip: "Smaller lyrics"; enabled: app.lyricTextSize>20; onClicked: app.lyricTextSize-- }
                 MButton { objectName: "lyricsSizeReset"; text: "Reset"; tip: "Default lyric size"; enabled: app.lyricTextSize!==25; onClicked: app.lyricTextSize=25 }
                 MButton { objectName: "lyricsSizeLarger"; text: "A+"; tip: "Larger lyrics"; enabled: app.lyricTextSize<32; onClicked: app.lyricTextSize++ }
             }
-            SungText { text: app.lyricsSource; visible: text.length>0; color: Theme.muted }
+            KanadeText { text: app.lyricsSource; visible: text.length>0; color: Theme.muted }
             RowLayout {
                 MButton { objectName: "importLyricsButton"; text: "Import LRC"; enabled: !!app.current.id; onClicked: window.openFileDialog("lyrics") }
                 MButton { text: "Use automatic"; visible: app.lyricsSource==="Imported LRC"; onClicked: app.resetLyrics() }
             }
             MSwitch { objectName: "completedLyricsSwitch"; text: "Show completed lines"; checked: app.keepCompletedLyrics; onToggled: app.keepCompletedLyrics=checked; Layout.fillWidth: true }
-            SungText { text: (app.lyricOffset>0?"+":"")+(app.lyricOffset/1000).toFixed(2)+" s"; font.pixelSize: Theme.headlineMedium; Layout.alignment: Qt.AlignHCenter }
+            KanadeText { text: (app.lyricOffset>0?"+":"")+(app.lyricOffset/1000).toFixed(2)+" s"; font.pixelSize: Theme.headlineMedium; Layout.alignment: Qt.AlignHCenter }
             SettingSlider { objectName: "lyricTimingSlider"; from: -10000; to: 10000; stepSize: 250; value: app.lyricOffset; Layout.fillWidth: true; onMoved: app.lyricOffset=value; Accessible.name: "Lyric timing; positive shows lyrics earlier" }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; spacing: 8

@@ -122,7 +122,7 @@ Switch {
 
     }
 
-    contentItem: SungText {
+    contentItem: KanadeText {
         id: label
 
         opacity: control.dimmed ? Theme.disabledContentOpacity : 1

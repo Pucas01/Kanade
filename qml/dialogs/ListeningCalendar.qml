@@ -85,14 +85,14 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
 
-            SungText {
+            KanadeText {
                 objectName: "calendarTitle"
                 text: graph.year > 0 ? String(graph.year) : "Past year"
                 font.pixelSize: Theme.titleSmall
                 typeRole: "titleSmall"
             }
 
-            SungText {
+            KanadeText {
                 objectName: "calendarSummary"
                 Layout.fillWidth: true
                 text: {
@@ -153,7 +153,7 @@ ColumnLayout {
             Repeater {
                 model: [0, 2, 4, 6]
 
-                SungText {
+                KanadeText {
                     required property int modelData
 
                     y: modelData * graph.pitch + graph.cell / 2 - height / 2
@@ -234,7 +234,7 @@ ColumnLayout {
                         return marks;
                     }
 
-                    SungText {
+                    KanadeText {
                         required property var modelData
 
                         x: modelData.week * graph.pitch

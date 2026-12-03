@@ -42,7 +42,7 @@ MDialog {
                     model: dialog.sections
                     reuseItems: true
 
-                    SungText {
+                    KanadeText {
                         anchors.centerIn: parent
                         text: app.busy ? "Loading Home…" : "No Home sections available"
                         visible: list.count === 0

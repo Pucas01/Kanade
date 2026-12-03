@@ -16,13 +16,13 @@
 namespace {
 const QStringList keyringAttributes{"application", "sung", "account", "spotify"};
 QStringList lookupArgs() { return QStringList{"lookup"} + keyringAttributes; }
-QStringList storeArgs() { return QStringList{"store", "--label=Sung Spotify sign-in"} + keyringAttributes; }
+QStringList storeArgs() { return QStringList{"store", "--label=Kanade Spotify sign-in"} + keyringAttributes; }
 QStringList clearArgs() { return QStringList{"clear"} + keyringAttributes; }
 
 const char *const pageStyle = "body{font-family:sans-serif;margin:3em;color:#222}";
 
 QByteArray page(int code, const QString &reason, const QString &message) {
-  const QByteArray body = QString("<!doctype html><meta charset=utf-8><title>Sung</title><style>%1</style><p>%2")
+  const QByteArray body = QString("<!doctype html><meta charset=utf-8><title>Kanade</title><style>%1</style><p>%2")
                               .arg(pageStyle, message.toHtmlEscaped()).toUtf8();
   return QString("HTTP/1.1 %1 %2\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: %3\r\n\r\n")
              .arg(code).arg(reason).arg(body.size()).toUtf8() + body;
@@ -155,7 +155,7 @@ void SpotifyAuth::signIn() {
   url.setQuery(query);
   m_busy = true;
   m_loginTimeout.start();
-  setStatus("Approve Sung in your browser…");
+  setStatus("Approve Kanade in your browser…");
   if (!QDesktopServices::openUrl(url))
     finishLogin({}, "Could not open your browser.");
 }
@@ -206,7 +206,7 @@ void SpotifyAuth::onConnection() {
         socket->disconnectFromHost();
         return;
       }
-      socket->write(error.isEmpty() ? page(200, "OK", "Sung is signed in to Spotify. You can close this tab.")
+      socket->write(error.isEmpty() ? page(200, "OK", "Kanade is signed in to Spotify. You can close this tab.")
                                     : page(400, "Bad Request", error));
       socket->disconnectFromHost();
       finishLogin(code, error);

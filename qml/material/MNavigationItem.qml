@@ -143,7 +143,7 @@ AbstractButton {
                 y: stackGlyph.y - height + lift
             }
 
-            SungText {
+            KanadeText {
                 objectName: "navigationLabel"
                 y: 40
                 width: parent.width
@@ -223,7 +223,7 @@ AbstractButton {
 
             }
 
-            SungText {
+            KanadeText {
                 objectName: "navigationWideLabel"
                 width: parent.width - 32
                 height: parent.height

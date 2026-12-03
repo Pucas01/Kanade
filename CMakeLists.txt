@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
-project(Sung VERSION 0.12.0 LANGUAGES CXX)
+project(Kanade VERSION 0.12.0 LANGUAGES CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    message(FATAL_ERROR "Sung currently supports Linux only")
+    message(FATAL_ERROR "Kanade currently supports Linux only")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -31,11 +31,11 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
 qt_policy(SET QTP0004 NEW)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" src/*.cpp src/*.h)
-qt_add_executable(sung ${sources})
+qt_add_executable(kanade ${sources})
 
-target_include_directories(sung PRIVATE src)
+target_include_directories(kanade PRIVATE src)
 
-target_link_libraries(sung PRIVATE
+target_link_libraries(kanade PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick
@@ -49,15 +49,15 @@ target_link_libraries(sung PRIVATE
     Qt6::WebSockets
 )
 
-target_compile_options(sung PRIVATE
+target_compile_options(kanade PRIVATE
     -Wall -Wextra -Wpedantic
     "$<$<CONFIG:Release>:-Oz;-ffunction-sections;-fdata-sections>"
     -fno-exceptions
 )
-target_link_options(sung PRIVATE
+target_link_options(kanade PRIVATE
     "$<$<CONFIG:Release>:-Oz;-Wl,--gc-sections;-Wl,-z,pack-relative-relocs>"
 )
-set_target_properties(sung PROPERTIES
+set_target_properties(kanade PROPERTIES
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN YES
     QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode"
@@ -66,8 +66,8 @@ set_target_properties(sung PROPERTIES
 set_source_files_properties(qml/material/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 file(GLOB_RECURSE qml_files CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" qml/*.qml)
-qt_add_qml_module(sung
-    URI SungUi
+qt_add_qml_module(kanade
+    URI KanadeUi
     VERSION 1.0
     NO_PLUGIN
     NO_RESOURCE_TARGET_PATH
@@ -77,21 +77,21 @@ qt_add_qml_module(sung
 )
 
 file(GLOB icons CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" assets/icons/*.svg)
-qt_add_resources(sung assets
+qt_add_resources(kanade assets
     PREFIX "/"
     FILES ${icons}
     OPTIONS --compress 19 --threshold 0
 )
 
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
-    add_custom_command(TARGET sung POST_BUILD
-        COMMAND ${CMAKE_STRIP} --strip-unneeded $<TARGET_FILE:sung>
+    add_custom_command(TARGET kanade POST_BUILD
+        COMMAND ${CMAKE_STRIP} --strip-unneeded $<TARGET_FILE:kanade>
     )
 endif()
 
 include(GNUInstallDirs)
-install(TARGETS sung RUNTIME DESTINATION bin)
-install(FILES helper/catalog.py helper/online_artwork.py helper/requirements.txt DESTINATION lib/sung)
-install(FILES assets/sung.desktop DESTINATION share/applications)
-install(FILES assets/sung.png DESTINATION share/icons/hicolor/512x512/apps)
-install(FILES LICENSE NOTICE licenses/MaterialSymbols-LICENSE.txt DESTINATION share/licenses/sung)
+install(TARGETS kanade RUNTIME DESTINATION bin)
+install(FILES helper/catalog.py helper/online_artwork.py helper/requirements.txt DESTINATION lib/kanade)
+install(FILES assets/kanade.desktop DESTINATION share/applications)
+install(FILES assets/kanade.png DESTINATION share/icons/hicolor/512x512/apps)
+install(FILES LICENSE NOTICE licenses/MaterialSymbols-LICENSE.txt DESTINATION share/licenses/kanade)

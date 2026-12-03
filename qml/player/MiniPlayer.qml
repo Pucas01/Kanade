@@ -12,7 +12,7 @@ Window {
     signal restoreRequested()
 
     objectName: "miniPlayerWindow"
-    title: "Sung · Mini player"
+    title: "Kanade · Mini player"
     transientParent: null
     flags: Qt.Window | Qt.FramelessWindowHint | (app.canPinWindows && app.miniPinned ? Qt.WindowStaysOnTopHint : 0)
     width: 520
@@ -105,7 +105,7 @@ Window {
                     Layout.fillWidth: true
                     spacing: 4
 
-                    SungText {
+                    KanadeText {
                         objectName: "miniTitle"
                         text: presentation.shown.title || "Nothing playing"
                         opacity: presentation.fade
@@ -120,7 +120,7 @@ Window {
 
                     }
 
-                    SungText {
+                    KanadeText {
                         text: presentation.shown.artist || ""
                         opacity: presentation.fade
                         Layout.fillWidth: true
@@ -154,7 +154,7 @@ Window {
 
                 MButton {
                     symbol: "close"
-                    tip: "Quit Sung"
+                    tip: "Quit Kanade"
                     onClicked: Qt.quit()
                 }
 
@@ -210,7 +210,7 @@ Window {
                     onFinished: lyricLine.previous = ""
                 }
 
-                SungText {
+                KanadeText {
                     anchors.fill: parent
                     text: lyricLine.previous
                     opacity: 1 - lyricLine.progress
@@ -220,7 +220,7 @@ Window {
                     Accessible.ignored: true
                 }
 
-                SungText {
+                KanadeText {
                     objectName: "miniLyricLine"
                     anchors.fill: parent
                     text: lyricLine.shown
@@ -285,7 +285,7 @@ Window {
                 Layout.fillWidth: true
                 spacing: 8
 
-                SungText {
+                KanadeText {
                     font.features: {
                         "tnum": 1
                     }
@@ -301,7 +301,7 @@ Window {
                     implicitHeight: Theme.sliderHandleHeight.xsmall
                 }
 
-                SungText {
+                KanadeText {
                     font.features: {
                         "tnum": 1
                     }
@@ -329,7 +329,7 @@ Window {
         color: Theme.errorContainer
         visible: !!app.error
 
-        SungText {
+        KanadeText {
             anchors.left: parent.left
             anchors.right: retry.left
             anchors.verticalCenter: parent.verticalCenter

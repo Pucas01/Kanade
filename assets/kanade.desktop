@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Sung
+Name=Kanade
 Comment=YouTube Music, native on Linux
-Exec=sung %u
-Icon=sung
+Exec=kanade %u
+Icon=kanade
 Terminal=false
 Categories=AudioVideo;Audio;Player;
-StartupWMClass=sung
-MimeType=x-scheme-handler/sung;
+StartupWMClass=kanade
+MimeType=x-scheme-handler/kanade;

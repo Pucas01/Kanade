@@ -145,13 +145,13 @@ MDialog {
                             anchors.margins: 16
                             spacing: 2
 
-                            SungText {
+                            KanadeText {
                                 text: figure.modelData.label
                                 color: Theme.primaryFixedVariantText
                                 font.pixelSize: Theme.labelMedium
                             }
 
-                            SungText {
+                            KanadeText {
                                 objectName: figure.modelData.name + "Value"
                                 text: figure.modelData.value
                                 color: Theme.primaryFixedText
@@ -217,7 +217,7 @@ MDialog {
                 reuseItems: true
                 model: dialog.ranking === "artists" ? (dialog.stats.topArtists || []) : dialog.ranking === "albums" ? (dialog.stats.topAlbums || []) : (dialog.stats.topSongs || [])
 
-                SungText {
+                KanadeText {
                     objectName: "statsEmpty"
                     anchors.centerIn: parent
                     visible: rankings.count === 0
@@ -244,7 +244,7 @@ MDialog {
                         anchors.rightMargin: 16
                         spacing: 12
 
-                        SungText {
+                        KanadeText {
                             text: String(parent.parent.index + 1)
                             color: Theme.muted
                             font.pixelSize: Theme.labelMedium
@@ -258,14 +258,14 @@ MDialog {
                             Layout.fillWidth: true
                             spacing: 0
 
-                            SungText {
+                            KanadeText {
                                 text: parent.parent.parent.modelData.name
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 emphasized: true
                             }
 
-                            SungText {
+                            KanadeText {
                                 text: parent.parent.parent.modelData.subtitle || ""
                                 visible: !!text
                                 color: Theme.muted
@@ -276,7 +276,7 @@ MDialog {
 
                         }
 
-                        SungText {
+                        KanadeText {
                             text: dialog.spell(parent.parent.modelData.seconds)
                             color: Theme.muted
                             font.pixelSize: Theme.labelMedium

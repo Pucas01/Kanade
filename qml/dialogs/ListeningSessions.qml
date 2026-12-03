@@ -80,7 +80,7 @@ MDialog {
                         reuseItems: true
                         model: dialog.visible ? app.sessions : []
 
-                        SungText {
+                        KanadeText {
                             id: emptyMessage
 
                             objectName: "sessionsEmpty"
@@ -114,20 +114,20 @@ MDialog {
                                     Layout.fillWidth: true
                                     spacing: 4
 
-                                    SungText {
+                                    KanadeText {
                                         text: modelData.title
                                         Layout.fillWidth: true
                                         emphasized: true
                                     }
 
-                                    SungText {
+                                    KanadeText {
                                         text: modelData.song || ""
                                         Layout.fillWidth: true
                                         color: Theme.muted
                                         font.pixelSize: Theme.bodySmall
                                     }
 
-                                    SungText {
+                                    KanadeText {
                                         text: modelData.count + (modelData.count === 1 ? " track · " : " tracks · ") + Math.floor(modelData.position / 60000) + ":" + String(Math.floor(modelData.position / 1000) % 60).padStart(2, "0")
                                         color: Theme.muted
                                         font.pixelSize: Theme.bodySmall

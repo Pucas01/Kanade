@@ -11,7 +11,7 @@ Text {
     property real metricSize: Theme.bodyMedium
     property real lineSpacing: 0
 
-    objectName: "sungText"
+    objectName: "kanadeText"
     Accessible.role: heading ? Accessible.Heading : Accessible.StaticText
     font.family: Theme.fontFamily
     font.variableAxes: ({

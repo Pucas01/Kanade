@@ -7,7 +7,7 @@
 #include <QStandardPaths>
 
 DesktopTheme::DesktopTheme(QObject *parent) : QObject(parent) {
-  m_path = qEnvironmentVariable("SUNG_NOCTALIA_COLORS");
+  m_path = qEnvironmentVariable("KANADE_NOCTALIA_COLORS");
   if (m_path.isEmpty())
     m_path = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
              + "/color-schemes/noctalia.colors";

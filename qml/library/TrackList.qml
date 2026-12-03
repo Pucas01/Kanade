@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Sung.Native 1.0
+import Kanade.Native 1.0
 import "../material"
 
 ListView {
@@ -478,7 +478,7 @@ ListView {
         objectName: "trackDropArea"
         parent: list
         anchors.fill: parent
-        keys: ["sung-tracks"]
+        keys: ["kanade-tracks"]
         onEntered: (drag) => {
             drag.accepted = compatible();
             if (drag.accepted) {
@@ -699,7 +699,7 @@ ListView {
 
             }
 
-            SungText {
+            KanadeText {
                 objectName: "groupHeading"
                 visible: !list.foldable
                 Layout.fillWidth: true

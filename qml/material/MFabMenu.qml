@@ -171,7 +171,7 @@ Item {
                             ink: Theme.containerText
                         }
 
-                        SungText {
+                        KanadeText {
                             id: entryLabel
 
                             anchors.verticalCenter: parent.verticalCenter
@@ -282,7 +282,7 @@ Item {
         }
 
         contentItem: Item {
-            SungText {
+            KanadeText {
                 id: fabLabel
 
                 objectName: "fabLabel"

@@ -132,7 +132,7 @@ Item {
 
                     }
 
-                    SungText {
+                    KanadeText {
                         id: label
 
                         anchors.verticalCenter: parent.verticalCenter

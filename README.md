@@ -1,4 +1,4 @@
-# Sung
+# Kanade
 
 A native Linux music player for YouTube Music, Spotify and local files.
 
@@ -11,7 +11,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 python3 -m venv runtime
 runtime/bin/pip install -r helper/requirements.txt
-build/sung
+build/kanade
 ```
 
 ## License

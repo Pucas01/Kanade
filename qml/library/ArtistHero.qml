@@ -70,7 +70,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
 
-            SungText {
+            KanadeText {
                 objectName: "artistHeroName"
                 heading: true
                 scaled: true
@@ -99,7 +99,7 @@ Item {
 
             }
 
-            SungText {
+            KanadeText {
                 objectName: "artistHeroSummary"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0

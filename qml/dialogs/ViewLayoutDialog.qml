@@ -21,7 +21,7 @@ MDialog {
             ColumnLayout {
                 spacing: 12
 
-                SungText {
+                KanadeText {
                     text: "Density"
                     font.pixelSize: Theme.titleMedium
                     typeRole: "titleMedium"
@@ -48,7 +48,7 @@ MDialog {
                     }
                 }
 
-                SungText {
+                KanadeText {
                     visible: app.viewSupportsGrid
                     text: "Layout"
                     font.pixelSize: Theme.titleMedium

@@ -447,7 +447,7 @@ ItemDelegate {
 
         }
 
-        SungText {
+        KanadeText {
             font.features: {
                 "tnum": 1
             }

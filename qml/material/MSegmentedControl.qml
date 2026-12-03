@@ -181,7 +181,7 @@ Item {
                         x: (parent.width - width) / 2 + Theme.opticalShift(button.leading && !button.selected ? Theme.shapeFull(40) : Theme.shapeSmall, button.trailing && !button.selected ? Theme.shapeFull(40) : Theme.shapeSmall)
                         spacing: 8
 
-                        SungText {
+                        KanadeText {
                             text: button.text
                             font.pixelSize: Theme.labelLarge
                             labelRole: true

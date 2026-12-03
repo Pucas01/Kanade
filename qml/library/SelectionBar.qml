@@ -32,7 +32,7 @@ MDockedToolbar {
         onClicked: bar.view.selection.clear()
     }
 
-    SungText {
+    KanadeText {
         text: bar.view.selection.count + " selected"
         Layout.fillWidth: true
         font.pixelSize: Theme.labelLarge

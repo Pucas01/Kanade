@@ -38,7 +38,7 @@ MDialog {
     }
 
     objectName: "onboardingDialog"
-    title: ["Welcome to Sung", "Add your music", "Where should Sung open?"][step]
+    title: ["Welcome to Kanade", "Add your music", "Where should Kanade open?"][step]
     modal: true
     closePolicy: Popup.NoAutoClose
     anchors.centerIn: parent
@@ -56,11 +56,11 @@ MDialog {
 
             spacing: 16
 
-            SungText {
+            KanadeText {
                 objectName: "onboardingBlurb"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                text: ["Pick how Sung should look. You can change any of this later in Settings.", "Point Sung at a folder of music and it will keep it up to date. Skip this if you only stream.", "Choose the page Sung opens on. That is everything — enjoy."][root.step]
+                text: ["Pick how Kanade should look. You can change any of this later in Settings.", "Point Kanade at a folder of music and it will keep it up to date. Skip this if you only stream.", "Choose the page Kanade opens on. That is everything — enjoy."][root.step]
                 color: Theme.muted
                 font.pixelSize: Theme.bodyMedium
                 wrapMode: Text.Wrap
@@ -73,7 +73,7 @@ MDialog {
                 Layout.minimumWidth: 0
                 spacing: 12
 
-                SungText {
+                KanadeText {
                     text: "Theme"
                     emphasized: true
                 }
@@ -99,7 +99,7 @@ MDialog {
                     }
                 }
 
-                SungText {
+                KanadeText {
                     text: "Accent color"
                     emphasized: true
                     Layout.topMargin: 4
@@ -135,7 +135,7 @@ MDialog {
                     Accessible.description: root.folderError
                 }
 
-                SungText {
+                KanadeText {
                     objectName: "onboardingFolderError"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -145,7 +145,7 @@ MDialog {
                     wrapMode: Text.Wrap
                 }
 
-                SungText {
+                KanadeText {
                     objectName: "onboardingImporting"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -165,12 +165,12 @@ MDialog {
                     label: "Importing music"
                 }
 
-                SungText {
+                KanadeText {
                     objectName: "onboardingFolderDone"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     visible: root.folderAdded && !app.importingLocal
-                    text: "Folder added. Sung keeps it up to date while it is running."
+                    text: "Folder added. Kanade keeps it up to date while it is running."
                     color: Theme.muted
                     font.pixelSize: Theme.bodyMedium
                     wrapMode: Text.Wrap
@@ -247,7 +247,7 @@ MDialog {
                 anchors.rightMargin: 24
                 spacing: 8
 
-                SungText {
+                KanadeText {
                     objectName: "onboardingProgress"
                     text: "Step " + (root.step + 1) + " of " + root.steps
                     color: Theme.muted

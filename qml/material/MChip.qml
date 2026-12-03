@@ -81,7 +81,7 @@ AbstractButton {
             ink: control.selected ? Theme.secondaryContainerText : Theme.primary
         }
 
-        SungText {
+        KanadeText {
             id: label
 
             x: control.leads || control.removable ? control.leadRoom : (parent.width - implicitWidth) / 2

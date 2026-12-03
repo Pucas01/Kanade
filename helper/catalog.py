@@ -87,7 +87,7 @@ def lyric_fallback(req):
         return ' '.join(unicodedata.normalize('NFKC', str(value)).casefold().split())
     params = dict(track_name=title, artist_name=artist, duration=duration)
     if req.get('album'): params['album_name'] = req['album']
-    request = Request('https://lrclib.net/api/get?' + urlencode(params), headers={'User-Agent': 'Sung/0.11.0 (native Linux music client)', 'Accept': 'application/json'})
+    request = Request('https://lrclib.net/api/get?' + urlencode(params), headers={'User-Agent': 'Kanade/0.11.0 (native Linux music client)', 'Accept': 'application/json'})
     try:
         with urlopen(request, timeout=8) as response:
             raw = response.read(1048577)

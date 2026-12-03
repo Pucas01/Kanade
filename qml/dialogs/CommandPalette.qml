@@ -80,7 +80,7 @@ MDialog {
             spacing: 4
             boundsBehavior: Flickable.StopAtBounds
 
-            SungText {
+            KanadeText {
                 anchors.centerIn: parent
                 visible: dialog.matches.length === 0
                 text: "No matching actions"

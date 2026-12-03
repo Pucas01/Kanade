@@ -206,7 +206,7 @@ MDialog {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        SungText {
+                        KanadeText {
                             text: "Source"
                             Layout.fillWidth: true
                         }
@@ -227,7 +227,7 @@ MDialog {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        SungText {
+                        KanadeText {
                             text: "Last played"
                             Layout.fillWidth: true
                         }
@@ -248,7 +248,7 @@ MDialog {
                         text: "Liked songs only"
                     }
 
-                    SungText {
+                    KanadeText {
                         text: "Matches saved music. All rules apply. A year or length rule skips songs that have no year or duration."
                         color: Theme.muted
                         font.pixelSize: Theme.bodySmall

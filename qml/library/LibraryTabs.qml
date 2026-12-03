@@ -273,7 +273,7 @@ Flickable {
                         anchors.centerIn: parent
                         spacing: 8
 
-                        SungText {
+                        KanadeText {
                             id: label
 
                             anchors.verticalCenter: parent.verticalCenter

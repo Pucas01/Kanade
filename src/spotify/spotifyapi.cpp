@@ -128,11 +128,11 @@ QString SpotifyApi::messageFor(const Result &result) {
   case 401:
     return "The Spotify sign-in is no longer valid. Sign in again in Settings.";
   case 403:
-    return "Spotify refused this. It may need Premium, or Sung may lack a permission.";
+    return "Spotify refused this. It may need Premium, or Kanade may lack a permission.";
   case 404:
     return "Spotify could not find that.";
   case 429:
-    return QString("Spotify asked Sung to slow down. Try again in %1 seconds.").arg(qMax(1, result.retryAfter));
+    return QString("Spotify asked Kanade to slow down. Try again in %1 seconds.").arg(qMax(1, result.retryAfter));
   default:
     return QString("Spotify returned an error (%1).").arg(result.status);
   }

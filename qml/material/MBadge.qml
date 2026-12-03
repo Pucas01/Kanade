@@ -26,7 +26,7 @@ Item {
         color: Theme.error
     }
 
-    SungText {
+    KanadeText {
         id: tally
 
         anchors.centerIn: parent

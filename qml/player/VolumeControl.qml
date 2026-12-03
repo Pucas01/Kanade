@@ -73,7 +73,7 @@ RowLayout {
             spacing: 4
             clip: true
 
-            SungText {
+            KanadeText {
                 objectName: "volumePercentLabel"
                 Layout.alignment: Qt.AlignHCenter
                 text: Math.round(app.volume * 100)

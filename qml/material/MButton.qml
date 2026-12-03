@@ -315,7 +315,7 @@ AbstractButton {
 
             }
 
-            SungText {
+            KanadeText {
                 id: buttonLabel
 
                 visible: control.text.length > 0

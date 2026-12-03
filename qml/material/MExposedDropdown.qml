@@ -70,7 +70,7 @@ Item {
         }
 
         contentItem: Item {
-            SungText {
+            KanadeText {
                 objectName: "dropdownValue"
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
@@ -107,7 +107,7 @@ Item {
 
     }
 
-    SungText {
+    KanadeText {
         objectName: "dropdownLabel"
         visible: control.label.length > 0
         x: 16
