@@ -32,11 +32,7 @@ Flickable {
         "label": "History",
         "key": "history",
         "name": "historyTab"
-    }, {
-        "label": "Music server",
-        "key": "server",
-        "name": "serverTab"
-    }]
+    }] 
     readonly property var spotifyEntries: [{
         "label": "Liked songs",
         "key": "sp-liked",

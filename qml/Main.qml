@@ -80,11 +80,11 @@ ApplicationWindow {
         }
         return "";
     }
-    property bool hasSongCollection: !window.feedShowing && app.results.count>0 && !!(app.results.get(0).videoId || app.results.get(0).localPath || app.results.get(0).serverSong)
+    property bool hasSongCollection: !window.feedShowing && app.results.count>0 && !!(app.results.get(0).videoId || app.results.get(0).localPath)
     property var bulkView: null
     property var batchItems: []
     property var menuItem: ({})
-    readonly property bool menuSong: !!(menuItem.videoId || menuItem.localPath || menuItem.serverSong || (menuItem.spotifyUri && menuItem.kind === "song"))
+    readonly property bool menuSong: !!(menuItem.videoId || menuItem.localPath || (menuItem.spotifyUri && menuItem.kind === "song"))
     property int menuIndex: -1
     property bool menuQueue: false
     property string playlistAction: "create"
@@ -92,7 +92,6 @@ ApplicationWindow {
     property string toastText: ""
     property bool toastPending: false
     readonly property bool toastHasUndo: !!app.undoMessage && toastText === app.undoMessage
-    readonly property bool serverDisconnected: app.page === "server" && !app.server.connected && !app.server.connecting
     readonly property string sizeClass: width<600?"compact":width<840?"medium":width<1200?"expanded":width<1600?"large":"extraLarge"
     readonly property bool atLeastMedium: width >= 600
     readonly property bool atLeastExpanded: width >= 840
@@ -104,7 +103,7 @@ ApplicationWindow {
     property bool searchFocused: (window.activeFocusItem && window.activeFocusItem.handlesTextInput===true) || searchField.activeFocus || (window.activeFocusItem && window.activeFocusItem.objectName==="lyricSearchField")
     readonly property bool editableLocal: {app.playlists;return !!localPlaylist && !app.smartPlaylist(localPlaylist).id;}
     readonly property bool modalOpen: immersiveQueue.visible || panelSheet.open || otherModalOpen
-    readonly property bool otherModalOpen: trimDialog.visible || onboarding.visible || artworkViewer.visible || (immersiveLoader.item && immersiveLoader.item.popupVisible) || viewLayoutDialog.visible || volumeControl.popupVisible || homeEditor.visible || outputPicker.visible || sessionsDialog.visible || statsDialog.visible || playlistVersionsDialog.visible || playlistCoverDialog.visible || commandPalette.visible || artworkControls.visible || smartDialog.visible || trackDetails.visible || shortcutHelp.visible || duplicateDialog.visible || serverToolbar.dialogOpen || serverConnection.visible || youtubeSignIn.visible || serverAddDialog.visible || serverRenameDialog.visible || serverDeleteDialog.visible || serverRatingDialog.visible || musicFoldersDialog.visible || musicFolderEntry.visible || cleanupDialog.visible || navigationDrawer.visible || bulkActions.visible || volumeStepMenu.visible || rateDialog.visible || lyricTimingDialog.visible || settingsDialog.visible || playlistDialog.visible || addPlaylistDialog.visible || deletePlaylistDialog.visible || actions.visible || playlistActions.visible || sleepMenu.visible || (fileDialogs!==null && fileDialogs.visible) || audioDeviceDialog.visible || collectionSort.menuOpen
+    readonly property bool otherModalOpen: trimDialog.visible || onboarding.visible || artworkViewer.visible || (immersiveLoader.item && immersiveLoader.item.popupVisible) || viewLayoutDialog.visible || volumeControl.popupVisible || homeEditor.visible || outputPicker.visible || sessionsDialog.visible || statsDialog.visible || playlistVersionsDialog.visible || playlistCoverDialog.visible || commandPalette.visible || artworkControls.visible || smartDialog.visible || trackDetails.visible || shortcutHelp.visible || duplicateDialog.visible || youtubeSignIn.visible || musicFoldersDialog.visible || musicFolderEntry.visible || cleanupDialog.visible || navigationDrawer.visible || bulkActions.visible || volumeStepMenu.visible || rateDialog.visible || lyricTimingDialog.visible || settingsDialog.visible || playlistDialog.visible || addPlaylistDialog.visible || deletePlaylistDialog.visible || actions.visible || playlistActions.visible || sleepMenu.visible || (fileDialogs!==null && fileDialogs.visible) || audioDeviceDialog.visible || collectionSort.menuOpen
     property bool sliderFocused: window.activeFocusItem && window.activeFocusItem.handlesArrowKeys === true
     function selectedView() {var item=window.activeFocusItem;while(item){if(item.sourceRows!==undefined)return item;item=item.parent;}return tracks;}
     function addBatch(view) {batchItems=view.selection.items();addPlaylistDialog.open();}
@@ -386,11 +385,9 @@ ApplicationWindow {
         if(miniPlayer)miniPlayer.hide();
     }
     function relatedItem(item,kind) {
-        return {kind:kind,title:kind==="artist"?item.artist:item.album,browseId:item[kind+"Id"],remoteId:item[kind+"Id"],source:item.source || "",server:item.server || ""}
+        return {kind:kind,title:kind==="artist"?item.artist:item.album,browseId:item[kind+"Id"],source:item.source || ""}
     }
-    function openServerConnection() {serverConnection.open()}
     function focusSearch() {
-        if(app.page==="server"){searchField.forceActiveFocus();searchField.selectAll();return;}
         if(immersive)toggleImmersive();
         side="";app.startSearch();destination="search";
         searchField.forceActiveFocus();searchField.selectAll();
@@ -445,7 +442,7 @@ ApplicationWindow {
     NavigationTransition { id: destinationTransition; objectName: "destinationTransition"; target: contentColumn }
     readonly property bool navigating: tabTransition.active || destinationTransition.active
     NavigationTransition { id: tabTransition; objectName: "tabTransition"; target: contentBody }
-    readonly property var libraryOrder: ["favorites","playlists","yt-albums","yt-artists","files","local-albums","local-artists","mixes","history","server","sp-liked","sp-playlists","sp-albums","sp-artists"]
+    readonly property var libraryOrder: ["favorites","playlists","yt-albums","yt-artists","files","local-albums","local-artists","mixes","history","sp-liked","sp-playlists","sp-albums","sp-artists"]
     readonly property bool compactWindow: !atLeastMedium
     readonly property real bottomChrome: immersive
         ? (immersiveLoader.item ? immersiveLoader.item.bottomChrome : 0)
@@ -459,7 +456,7 @@ ApplicationWindow {
     readonly property bool railShowing: sidebarNav && !compactWindow
     readonly property bool bottomBarShowing: sidebarNav && compactWindow
     readonly property bool sheetMode: !atLeastExpanded
-    readonly property bool artistPage: app.page==="artist" || app.page==="local-artist" || (app.page==="server" && app.serverRequest.mode==="artist")
+    readonly property bool artistPage: app.page==="artist" || app.page==="local-artist"
     function confirmQueued() { toastPending=false;toastText="Added to queue";toastPending=true; }
     property string markedDestination: destination
     onDestinationChanged: markedDestination = destination
@@ -812,7 +809,7 @@ ApplicationWindow {
                         property real shift: 0
                         transform: Translate { x: contentColumn.shift }
                         anchors.fill: parent; anchors.margins: window.paneMargin
-                        spacing: app.page==="server" || (app.page==="search" && window.compactWindow) ? 8 : 16
+                        spacing: app.page==="search" && window.compactWindow ? 8 : 16
                         ArtistHero {
                             objectName: "artistHero"
                             Layout.fillWidth: true
@@ -839,7 +836,7 @@ ApplicationWindow {
                                     Layout.minimumWidth: 0; Layout.maximumWidth: 720
                                     Layout.preferredHeight: visible ? 56 : 0
                                 }
-                            SungText {heading: true; visible: !pageSearchHost.visible && !(app.page==="server" && !app.collectionItem.id); text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse;
+                            SungText {heading: true; visible: !pageSearchHost.visible && true; text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse;
                                 Behavior on font.pixelSize { id:collectionTitleSizeBehavior; NumberAnimation { objectName:"collectionTitleSizeMotion"; duration: app.motion?Theme.springSpatialMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial } } Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2 }
                                 SungText { objectName: "albumArtist"; visible: !!app.albumInfo.artist;opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true; text: app.albumInfo.artist || ""; font.pixelSize: Theme.bodyLarge; color: Theme.muted; maximumLineCount: 2; wrapMode: Text.Wrap }
                                 SungText { objectName: "albumSummary"; visible: !!app.albumInfo.summary || app.page==="local";opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true
@@ -904,7 +901,7 @@ ApplicationWindow {
                         }
                         LibraryTabs {
                             objectName: "libraryTabs"
-                            visible: window.destination==="library" && (app.page==="library" || (app.page==="server" && !app.collectionItem.id)); Layout.fillWidth: true
+                            visible: window.destination==="library" && app.page==="library"; Layout.fillWidth: true
                             currentKey: window.libraryTab
                             dotKey: app.importingLocal ? "files" : ""
                             onChosen: key => window.chooseLibrary(key)
@@ -931,7 +928,6 @@ ApplicationWindow {
                             Accessible.name:placeholderText
                         }
                         }
-                        ServerToolbar { id: serverToolbar; Layout.fillWidth: true; visible: app.page==="server" && !window.serverDisconnected; onConnectRequested: serverConnection.open() }
                         Flow {
                             visible: app.page==="home" && window.destination!=="library"; Layout.fillWidth: true; spacing: 8
                             Repeater {
@@ -1019,7 +1015,7 @@ ApplicationWindow {
                             Layout.leftMargin: -contentColumn.anchors.margins
                             Layout.rightMargin: -contentColumn.anchors.margins
                             view: tracks
-                            canRemove: window.editableLocal || app.serverPlaylistEditable
+                            canRemove: window.editableLocal
                         }
                         Item {
                             id: contentBody
@@ -1067,13 +1063,6 @@ ApplicationWindow {
                             property real shift: 0
                             transform: Translate { x: contentBody.shift }
                             Layout.fillWidth: true; Layout.fillHeight: true
-                            Column {
-                                objectName: "serverEmptyState"; anchors.centerIn: parent; spacing: 16
-                                visible: window.serverDisconnected
-                                z: 1
-                                SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "Connect your music library"; font.pixelSize: Theme.titleLarge }
-                                MButton { objectName: "serverEmptyConnect"; anchors.horizontalCenter: parent.horizontalCenter; text: "Connect server"; filled: true; onClicked: serverConnection.open() }
-                            }
                             Column {anchors.centerIn:parent;spacing:12;visible:app.page==="home"&&!app.busy&&window.homeSections.length===0&&app.homeSections(true).length>0
                                 SungText {text:"Home sections are hidden";color:Theme.muted;anchors.horizontalCenter:parent.horizontalCenter}
                                 MButton {objectName:"restoreHomeSections";text:"Restore sections";tonal:true;anchors.horizontalCenter:parent.horizontalCenter;onClicked:app.resetHomeLayout()}
@@ -1133,12 +1122,12 @@ ApplicationWindow {
                                 visible: !localGroups.visible && !window.feedShowing && !(window.destination==="library"&&window.libraryTab==="playlists"&&!window.localPlaylist)
                                 groupFolders: app.page==="library" && app.libraryId==="files" && app.collection.sortKey==="folder"
                                 model: app.collection; reuseItems: true; cacheBuffer: 100; boundsBehavior: Flickable.StopAtBounds
-                                queueMode: false; reorderEnabled: (window.editableLocal || app.serverPlaylistEditable) && app.collection.sortKey==="original" && !app.collection.query
+                                queueMode: false; reorderEnabled: window.editableLocal && app.collection.sortKey==="original" && !app.collection.query
                                 playlistId: window.localPlaylist; dragHub: trackDrag
-                                matchQuery: app.collection.query || (app.page==="search"?app.query:app.page==="server"?(app.serverRequest.query || ""):"")
-                                onActivate: (row,item)=>{if(item.videoId || item.localPath || item.serverSong)app.playCollection(row);else app.open(item);}
+                                matchQuery: app.collection.query || (app.page==="search"?app.query:"")
+                                onActivate: (row,item)=>{if(item.videoId || item.localPath || item.spotifyUri)app.playCollection(row);else app.open(item);}
                                 onMenuRequested: (item,index,anchor)=>window.trackMenu(item,index,anchor,false)
-                                onRemoveSelected: {if(app.serverPlaylistEditable)app.removeServerRows(sourceRows());else if(window.localPlaylist)app.removePlaylistRows(window.localPlaylist,sourceRows());}
+                                onRemoveSelected: {if(window.localPlaylist)app.removePlaylistRows(window.localPlaylist,sourceRows());}
                                 onAddSelected: window.addBatch(tracks)
                                 function loadMoreIfNear() { if(app.canMore && !app.busy && tracks.count>0 && contentHeight-contentY-height<800)app.more(); }
                                 onContentYChanged: loadMoreIfNear()
@@ -1152,7 +1141,7 @@ ApplicationWindow {
                                     objectName: "collectionEmptyState"; anchors.centerIn: parent; width: Math.min(parent.width,320)
                                     spacing: window.compactWindow && app.page==="library" && window.libraryTab==="files"
                                         ? Theme.spaceSmall : Theme.spaceLarge
-                                    visible: app.collection.count===0 && !app.busy && !window.serverDisconnected
+                                    visible: app.collection.count===0 && !app.busy
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; visible: !(window.compactWindow && app.page==="library" && window.libraryTab==="files"); name: app.error?"refresh":app.collection.query || app.page==="search"?"search":"library"; size: 36; ink: Theme.muted }
                                     SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab.startsWith("sp-")?"Nothing here on Spotify yet":window.libraryTab.startsWith("yt-")?"Nothing in your YouTube library yet":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
                                     MButton {
@@ -1419,7 +1408,7 @@ ApplicationWindow {
     }
     Rectangle {
         id: searchBox; objectName: "searchBar"; z: 20
-        readonly property bool onItsPage: app.page==="search" || (app.page==="server" && !window.serverDisconnected)
+        readonly property bool onItsPage: app.page==="search"
         parent: window.sidebarNav ? topBarSearchHost : pageSearchHost
         anchors.fill: parent
         visible: window.sidebarNav || onItsPage
@@ -1431,21 +1420,20 @@ ApplicationWindow {
             Icon { name: "search"; ink: Theme.text }
             TextField {
                 font.family: Theme.fontFamily; id: searchField; objectName: "searchField"; Layout.fillWidth: true; Layout.fillHeight: true
-                placeholderText: app.page==="server"?(app.server.remotePlayback?"Search Apple Music":"Search server"):"Search music"; placeholderTextColor: Theme.muted
+                placeholderText: "Search music"; placeholderTextColor: Theme.muted
                 color: Theme.text; selectionColor: Theme.textSelection; selectedTextColor: Theme.text; cursorDelegate: MCaret {}
                 font.pixelSize: Theme.bodyLarge; background: null; selectByMouse: true
-                Accessible.name: app.page==="server"?(app.server.remotePlayback?"Search Apple Music":"Search music server"):"Search songs, albums, artists, playlists, or paste a YouTube link"
+                Accessible.name: "Search songs, albums, artists, playlists, or paste a YouTube link"
                 property var suggestions: []
                 property int highlighted: -1
                 property bool dismissed: false
                 function updateSuggestions() {
                     highlighted=-1;
-                    if(app.page==="server"){suggestions=[];return;}
                     suggestions=text.trim()
                         ? app.localMatches(text).map(m=>Object.assign({},m,{group:m.kind==="local"?"Playlists":"Songs"}))
                         : app.recentSearches.map(q=>({title:q,recent:true,group:"Recent"}));
                 }
-                function submit() {if(app.page==="server"){dismissed=true;app.browseServer("search",text,serverToolbar.searchFilter);content.forceActiveFocus();return;}dismissed=true;window.destination="search";window.localPlaylist="";app.search(text,window.filter);content.forceActiveFocus();}
+                function submit() {dismissed=true;window.destination="search";window.localPlaylist="";app.search(text,window.filter);content.forceActiveFocus();}
                 function choose(index) {
                     if(index<0 || index>=suggestions.length){submit();return;}
                     const item=suggestions[index];dismissed=true;
@@ -1821,7 +1809,7 @@ ApplicationWindow {
         MMenuItem { symbol: "next"; text: "Play selected next"; onTriggered: app.enqueueItems(window.bulkView.selection.items(),true) }
         MMenuItem { symbol: "queue"; text: "Add selected to queue"; onTriggered: app.enqueueItems(window.bulkView.selection.items()) }
         MMenuItem { symbol: "plus"; text: "Add selected to playlist"; onTriggered: window.addBatch(window.bulkView) }
-        MMenuItem { symbol: "remove"; text: "Remove selected"; visible: window.bulkView && (window.bulkView.queueMode || window.editableLocal || app.serverPlaylistEditable); onTriggered: window.bulkView.removeSelected() }
+        MMenuItem { symbol: "remove"; text: "Remove selected"; visible: window.bulkView && (window.bulkView.queueMode || window.editableLocal); onTriggered: window.bulkView.removeSelected() }
         MMenuItem { symbol: "check"; text: "Select all"; shortcut: "Ctrl+A"; onTriggered: window.bulkView.selection.selectAll() }
         MMenuItem { symbol: "close"; text: "Clear selection"; shortcut: "Esc"; onTriggered: window.bulkView.selection.clear() }
     }
@@ -1840,12 +1828,7 @@ ApplicationWindow {
         MMenuItem { symbol: "chevron"; text: "Go to artist"; visible: !!window.menuItem.artistId; onTriggered: app.open(window.relatedItem(window.menuItem,"artist")) }
         MMenuItem { text: "Artwork…"; visible: window.menuItem.id===app.current.id && !!app.current.id; onTriggered: artworkControls.open() }
         MMenuItem { symbol: "disc"; text: "Go to album"; visible: !!window.menuItem.albumId; onTriggered: app.open(window.relatedItem(window.menuItem,"album")) }
-        MMenuItem { text: ["subsonic","jellyfin"].indexOf(window.menuItem.source)>=0?"Copy song details":window.menuItem.localPath?"Copy file path":"Copy link"; onTriggered: app.copyLink(window.menuItem) }
-        MMenuItem { text: "Add to server playlist"; visible: !!window.menuItem.serverSong; enabled: app.server.connected; onTriggered: {window.batchItems=[];serverAddDialog.open()} }
-        MMenuItem { text: "Rate song"; visible: !!window.menuItem.serverSong && app.server.supportsRating; enabled: app.server.connected; onTriggered: serverRatingDialog.open() }
-        MMenuItem { text: "Remove from server playlist"; visible: app.serverPlaylistEditable && !window.menuQueue; onTriggered: app.removeServerRows([window.menuIndex]) }
-        MMenuItem { text: "Rename server playlist"; visible: ["subsonic","jellyfin"].indexOf(window.menuItem.source)>=0 && window.menuItem.kind==="playlist" && !!window.menuItem.editable; onTriggered: {serverName.text=window.menuItem.title;serverRenameDialog.open()} }
-        MMenuItem { text: "Delete server playlist"; visible: ["subsonic","jellyfin"].indexOf(window.menuItem.source)>=0 && window.menuItem.kind==="playlist" && !!window.menuItem.editable && (window.menuItem.source!=="jellyfin" || !!window.menuItem.deletable); onTriggered: serverDeleteDialog.open() }
+        MMenuItem { text: window.menuItem.localPath?"Copy file path":"Copy link"; onTriggered: app.copyLink(window.menuItem) }
         MMenuItem { symbol: "folder"; text: "Locate file…"; visible: !!window.menuItem.localPath; onTriggered: window.openFileDialog("locate") }
         MMenuItem { text: "Remove from local files"; visible: app.libraryId==="files" && !!window.menuItem.localPath && !window.menuQueue; onTriggered: app.removeLocalFile(window.menuItem.id) }
         MDivider { visible: window.menuQueue || window.editableLocal; height: visible?implicitHeight:0 }
@@ -1906,7 +1889,6 @@ ApplicationWindow {
     Onboarding {
         id: onboarding; objectName: "onboarding"
         onBrowseRequested: {window.folderPickForOnboarding=true;window.openFileDialog("folder");}
-        onServerRequested: serverConnection.open()
     }
     MDialog {
         id: musicFolderEntry; objectName: "musicFolderEntry"; anchors.centerIn: parent
@@ -2010,7 +1992,6 @@ ApplicationWindow {
         ColumnLayout {
             anchors.fill: parent
             ListView { MSmoothWheel {} objectName: "playlistChoices"; Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Math.min(52,app.playlists.length*52); clip: true; model: app.playlists.filter(p=>!p.smart); delegate: MButton { objectName: "playlistChoice"; required property var modelData; width: ListView.view.width; text: modelData.title; leftAligned: true; onClicked: {const playlistId=modelData.id;addPlaylistDialog.close();window.addPlaylistSelection(playlistId);} } }
-            MButton { Layout.fillWidth: true; text: "Server playlist…"; visible: app.server.connected; onClicked: {addPlaylistDialog.close();serverAddDialog.open()} }
             MButton { Layout.fillWidth: true; text: "New playlist"; symbol: "plus"; tonal: true; onClicked: {addPlaylistDialog.close();window.playlistAction="add";playlistName.clear();playlistDialog.open();} }
         }
             }
@@ -2021,31 +2002,6 @@ ApplicationWindow {
         palette.windowText: Theme.text; palette.buttonText: Theme.text
         onAccepted: {app.deletePlaylist(window.editPlaylistId);window.localPlaylist="";}
     }
-    MDialog {
-        id: serverAddDialog; objectName: "serverAddDialog"; anchors.centerIn: parent; width: 380; height: Math.min(window.height-64,420); modal: true; title: "Add to server playlist"; standardButtons: Dialog.Cancel
-        ListView { MSmoothWheel {} anchors.fill: parent; clip: true; model: app.server.playlists
-            delegate: MButton { required property var modelData; width: ListView.view.width; text: modelData.title; leftAligned: true; enabled: !!modelData.editable; onClicked: {app.addServerPlaylist(modelData.remoteId,window.batchItems.length?window.batchItems:[window.menuItem]);serverAddDialog.close()} }
-            SungText { anchors.centerIn: parent; visible: app.server.playlists.length===0; text: "Create a playlist in Music server"; color: Theme.muted }
-        }
-    }
-    MDialog {
-        id: serverRenameDialog; objectName: "serverRenameDialog"; initialFocus: serverName; acceptText: "Save"; anchors.centerIn: parent; width: 360; modal: true; title: "Rename server playlist"; standardButtons: Dialog.Save | Dialog.Cancel; acceptEnabled: serverName.text.trim().length>0
-        MTextField { id: serverName; width: parent.width; label: "Playlist name"; maximumLength:120; onAccepted: if(serverRenameDialog.acceptEnabled)serverRenameDialog.accept() }
-        onAccepted: app.renameServerPlaylist(window.menuItem,serverName.text)
-    }
-    MDialog {
-        id: serverDeleteDialog; objectName: "serverDeleteDialog"; acceptText: "Delete"; anchors.centerIn: parent; width: 360; modal: true; title: "Delete server playlist?"; standardButtons: Dialog.Ok | Dialog.Cancel
-        SungText { width: parent.width; text: "This removes the playlist from your server. Songs are kept."; wrapMode: Text.Wrap }
-        onAccepted: app.deleteServerPlaylist(window.menuItem)
-    }
-    MDialog {
-        id: serverRatingDialog; objectName: "serverRatingDialog"; anchors.centerIn: parent; width: 380; modal: true; title: "Rate song"; standardButtons: Dialog.Cancel
-        Column { width: parent.width; spacing: 8
-            Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 8; Repeater { model:5; MButton { required property int index; objectName: "rating_"+(index+1); text:String(index+1); tip: "Rate " + (index+1) + " out of 5"; width: 48; selected: window.menuItem.rating===index+1; onClicked:{app.rateServerSong(window.menuItem,index+1);serverRatingDialog.close()} } } }
-            MButton { objectName: "clearRatingButton"; anchors.horizontalCenter: parent.horizontalCenter; text: "Clear rating"; enabled: !!window.menuItem.rating; onClicked: {app.rateServerSong(window.menuItem,0);serverRatingDialog.close()} }
-        }
-    }
-    ServerConnection { id: serverConnection }
     YoutubeSignIn { id: youtubeSignIn }
     MDialog {
         id: settingsDialog; objectName: "settingsDialog"; width: fitPanes(880); height: fitHeight(740); modal: true; title: "Settings"
@@ -2107,7 +2063,7 @@ ApplicationWindow {
                 ColumnLayout {
                     id: settingsGroup0; objectName:"settingsGroup0"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    property bool hasMatches: settingsDialog.matches("Navigation top bar sidebar rail destinations") || settingsDialog.matches("Appearance theme system Noctalia light dark") || settingsDialog.matches("Appearance artwork accent color") || settingsDialog.matches("Accent color source palette") || settingsDialog.matches("Ambient artwork backdrop immersive now playing") || settingsDialog.matches("Backdrop follows the music audio") || settingsDialog.matches("Album covers for music videos YouTube Apple Music") || settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content") || settingsDialog.matches("Contrast standard medium high accessibility") || settingsDialog.matches("Density compact comfortable spacing") || settingsDialog.matches("Pointer density precise mouse touch target") || settingsDialog.matches("Current view layout density grid list") || (!!app.current.id && settingsDialog.matches("Current artwork")) || settingsDialog.matches("Animated album artwork") || settingsDialog.matches("Online animated covers YouTube Apple Music") || settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover") || settingsDialog.matches("Animations") || settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line")
+                    property bool hasMatches: settingsDialog.matches("Navigation top bar sidebar rail destinations") || settingsDialog.matches("Appearance theme system Noctalia light dark") || settingsDialog.matches("Appearance artwork accent color") || settingsDialog.matches("Accent color source palette") || settingsDialog.matches("Ambient artwork backdrop immersive now playing") || settingsDialog.matches("Backdrop follows the music audio") || settingsDialog.matches("Album covers for music videos YouTube") || settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content") || settingsDialog.matches("Contrast standard medium high accessibility") || settingsDialog.matches("Density compact comfortable spacing") || settingsDialog.matches("Pointer density precise mouse touch target") || settingsDialog.matches("Current view layout density grid list") || (!!app.current.id && settingsDialog.matches("Current artwork")) || settingsDialog.matches("Animated album artwork") || settingsDialog.matches("Online animated covers YouTube") || settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover") || settingsDialog.matches("Animations") || settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===0
                     SungText {objectName:"settingsAppearanceHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Appearance";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options0;objectName:"settingsRows0";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
@@ -2157,7 +2113,7 @@ ApplicationWindow {
                 MSettingRow {opens:true;objectName:"viewLayoutButton";text:"Current view layout";visible:settingsDialog.matches("Current view layout density grid list");onClicked:{settingsDialog.close();viewLayoutDialog.open();}}
                 MSettingRow {opens:true;text:"Current artwork";visible:!!app.current.id && settingsDialog.matches("Current artwork");onClicked:{settingsDialog.close();artworkControls.open();}}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "animatedArtworkSwitch"; visible: settingsDialog.matches("Animated album artwork"); text: "Animated album artwork"; checked: app.animatedArtwork; onToggled: app.animatedArtwork=checked }
-                MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "onlineArtworkSwitch"; visible: settingsDialog.matches("Online animated covers YouTube Apple Music"); text: "Online animated covers"; checked: app.onlineArtwork; onToggled: app.onlineArtwork=checked }
+                MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "onlineArtworkSwitch"; visible: settingsDialog.matches("Online animated covers YouTube"); text: "Online animated covers"; checked: app.onlineArtwork; onToggled: app.onlineArtwork=checked }
                 SungText {text:"Motion layout video";visible:settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover");font.pixelSize:Theme.bodyLarge;emphasized:true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"motionQualityControl"
@@ -2170,7 +2126,7 @@ ApplicationWindow {
                              {key:2160,label:"4K",name:"motionQuality2160"}]
                     value:app.motionQuality; onChosen:value=>app.motionQuality=value
                 }
-                MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "albumCoversSwitch"; visible: settingsDialog.matches("Album covers for music videos YouTube Apple Music"); text: "Album covers for music videos"; checked: app.albumCovers; onToggled: app.albumCovers=checked }
+                MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "albumCoversSwitch"; visible: settingsDialog.matches("Album covers for music videos YouTube"); text: "Album covers for music videos"; checked: app.albumCovers; onToggled: app.albumCovers=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Animations"); text: "Animations"; checked: app.motion; onToggled: app.motion=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "posterLyricsSwitch"; visible: settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line"); text: "Poster-style lyrics"; checked: app.posterLyrics; onToggled: app.posterLyrics=checked }
                     }
@@ -2217,14 +2173,14 @@ ApplicationWindow {
                 ColumnLayout {
                     id: settingsGroup2; objectName:"settingsGroup2"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    property bool hasMatches: settingsDialog.matches("Music folders import manage") || settingsDialog.matches("Update music folders automatically watch") || settingsDialog.matches("Start page Home local music server liked") || settingsDialog.matches("Customize Home sections order") || settingsDialog.matches("Listening sessions saved queues") || settingsDialog.matches("Listening statistics top artists albums time")
+                    property bool hasMatches: settingsDialog.matches("Music folders import manage") || settingsDialog.matches("Update music folders automatically watch") || settingsDialog.matches("Start page Home local liked") || settingsDialog.matches("Customize Home sections order") || settingsDialog.matches("Listening sessions saved queues") || settingsDialog.matches("Listening statistics top artists albums time")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===2
                     SungText {objectName:"settingsLibraryHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Library";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options2;objectName:"settingsRows2";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                 MSettingRow {opens:true;text:"Music folders";visible:settingsDialog.matches("Music folders import manage");onClicked:{settingsDialog.close();musicFoldersDialog.open();}}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; text: "Update music folders automatically"; visible: settingsDialog.matches("Update music folders automatically watch"); checked: app.watchMusicFolders; onToggled: app.watchMusicFolders=checked }
-                SungText {text:"Start page";visible:settingsDialog.matches("Start page Home local music server liked");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium"}
-                MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Start page Home local music server liked");accessibleName:"Start page"; options:[{key:"home",label:"Home",name:"startPage_home"},{key:"files",label:"Local",name:"startPage_files"},{key:"server",label:"Server",name:"startPage_server"},{key:"favorites",label:"Liked",name:"startPage_favorites"}];value:app.startPage;onChosen:value=>app.startPage=value}
+                SungText {text:"Start page";visible:settingsDialog.matches("Start page Home local liked");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium"}
+                MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Start page Home local liked");accessibleName:"Start page"; options:[{key:"home",label:"Home",name:"startPage_home"},{key:"files",label:"Local",name:"startPage_files"},{key:"favorites",label:"Liked",name:"startPage_favorites"}];value:app.startPage;onChosen:value=>app.startPage=value}
                 MSettingRow {opens:true;text:"Customize Home";visible:settingsDialog.matches("Customize Home sections order");onClicked:{settingsDialog.close();app.home();homeEditor.open();}}
                 MSettingRow {opens:true;objectName:"sessionsButton";text:"Listening sessions";visible:settingsDialog.matches("Listening sessions saved queues");onClicked:{settingsDialog.close();sessionsDialog.open();}}
                 MSettingRow {opens:true;objectName:"listeningStatsButton";text:"Listening statistics";visible:settingsDialog.matches("Listening statistics top artists albums time");onClicked:{settingsDialog.close();statsDialog.open();}}
@@ -2245,11 +2201,10 @@ ApplicationWindow {
                 ColumnLayout {
                     id: settingsGroup3; objectName:"settingsGroup3"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    property bool hasMatches: settingsDialog.matches("Music server library Subsonic Jellyfin Cider Apple Music") || settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate") || settingsDialog.matches("Spotify sign in client id account")
+                    property bool hasMatches: settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate") || settingsDialog.matches("Spotify sign in client id account")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===4
                     SungText {objectName:"settingsConnectionsHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Connections";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options3;objectName:"settingsRows3";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
-                MSettingRow {opens:true;objectName:"musicServerButton";text:"Music server";visible:settingsDialog.matches("Music server library Subsonic Jellyfin Cider Apple Music");onClicked:{settingsDialog.close();serverConnection.open()}}
                 SungText {objectName:"youtubeGroupHeading"; visible: settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "YouTube"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
                 SungText { visible: settingsDialog.matches("YouTube streaming quality standard data saver bitrate"); text: "Streaming quality"; font.pixelSize: Theme.titleMedium; typeRole:"titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
@@ -2402,7 +2357,6 @@ ApplicationWindow {
             Qt.callLater(window.restoreView);if(window.albumFlying && !window.albumOpening && !app.busy)albumSettle.restart();
             if(!app.collection.query && app.collection.sortKey==="original")window.collectionTools=false;
             if(app.page==="home"){window.destination="home";window.localPlaylist="";searchField.clear();app.clearListPane();}
-            else if(app.page==="server"){window.destination="library";window.libraryTab="server";window.localPlaylist="";searchField.suggestions=[];searchField.text=app.serverRequest.query || "";}
             else if(app.page==="library" || app.page==="local" || app.page==="local-album" || app.page==="local-artist"){
                 window.destination="library";
                 window.localPlaylist=app.page==="local"?app.libraryId:"";

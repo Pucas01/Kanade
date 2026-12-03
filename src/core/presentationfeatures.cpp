@@ -3,8 +3,8 @@
 
 void Backend::setCompactDensity(bool value){if(value==compactDensity())return;m_settings.setValue("compactDensity",value);emit presentationChanged();}
 void Backend::setSidebarNavigation(bool value){if(value==sidebarNavigation())return;m_settings.setValue("sidebarNavigation",value);emit presentationChanged();}
-void Backend::setStartPage(const QString &value){if(!QStringList{"home","files","server","favorites"}.contains(value)||value==startPage())return;m_settings.setValue("startPage",value);emit presentationChanged();}
-void Backend::openStartPage(){const auto page=startPage();if(page=="files"||page=="favorites"||page=="server")library(page);else home();}
+void Backend::setStartPage(const QString &value){if(!QStringList{"home","files","favorites"}.contains(value)||value==startPage())return;m_settings.setValue("startPage",value);emit presentationChanged();}
+void Backend::openStartPage(){const auto page=startPage();if(page=="files"||page=="favorites")library(page);else home();}
 QVariantList Backend::homeSections(bool includeHidden) const {
   if(m_page!="home")return m_sections;
   auto sections=m_sections;const auto pinned=pins();

@@ -12,7 +12,7 @@
 #include <limits>
 
 QVariantMap Backend::albumInfo() const {
-  if(m_page!="album" && m_page!="local-album" && !(m_page=="server" && m_request.value("mode")=="album"))return {};
+  if(m_page!="album" && m_page!="local-album")return {};
   QString artist=m_request.value("artist").toString();
   if(artist.isEmpty() && !m_results.rows.isEmpty())artist=m_results.get(0).value("artist").toString();
   qint64 seconds=0;bool complete=true;QSet<int> discs;
@@ -28,8 +28,7 @@ QVariantMap Backend::albumInfo() const {
 }
 
 QVariantMap Backend::artistInfo() const {
-  const bool serverArtist=m_page=="server" && m_request.value("mode")=="artist";
-  if(m_page!="artist" && m_page!="local-artist" && !serverArtist)return {};
+  if(m_page!="artist" && m_page!="local-artist")return {};
   QSet<QString> albums;qint64 seconds=0;bool complete=!m_results.rows.isEmpty();
   for(const auto &v:m_results.rows){const auto t=v.toMap();
     const auto album=t.value("album").toString();
@@ -167,7 +166,7 @@ bool Backend::sameAlbum(const QVariantMap &a,const QVariantMap &b) {
   }
   const auto id=a.value("albumId").toString();
   return !id.isEmpty() && id==b.value("albumId").toString()
-      && a.value("source")==b.value("source") && a.value("server")==b.value("server");
+      && a.value("source")==b.value("source");
 }
 QVariantList Backend::localGroups(const QString &kind) const {
   const bool album=kind=="local-albums";QMap<QString,QVariantMap> groups;
@@ -213,7 +212,7 @@ QVariantMap Backend::relatedCollection(const QVariantMap &item,const QString &ki
   const auto id=item.value(kind+"Id").toString();
   if(id.isEmpty())return {};
   return {{"kind",kind},{"title",item.value(kind)},{"browseId",id},{"remoteId",id},
-          {"source",item.value("source")},{"server",item.value("server")},{"art",item.value("art")}};
+          {"source",item.value("source")},{"art",item.value("art")}};
 }
 void Backend::openLocalGroup(const QVariantMap &item){
   navigate(item.value("kind").toString(),item.value("title").toString(),true,item.value("id").toString());
@@ -267,7 +266,7 @@ void Backend::resetPlaylistCover(const QString &id){
 #include <QDateTime>
 static QString fitKey(const QVariantMap &t){
   const auto album=t.value("album").toString().trimmed();
-  const auto key=album.isEmpty()?t.value("id").toString():t.value("source").toString()+"|"+t.value("server").toString()+"|"+groupArtist(t).toCaseFolded()+"|"+album.toCaseFolded();
+  const auto key=album.isEmpty()?t.value("id").toString():t.value("source").toString()+"|"+groupArtist(t).toCaseFolded()+"|"+album.toCaseFolded();
   return QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(),QCryptographicHash::Sha256).toHex());
 }
 bool Backend::artworkFits(const QVariantMap &t) const {return m_settings.value("artworkFit").toMap().value(fitKey(t),false).toBool();}

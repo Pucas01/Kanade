@@ -1,6 +1,6 @@
 # Sung
 
-A native Linux music player for YouTube Music, local files and music servers.
+A native Linux music player for YouTube Music, Spotify and local files.
 
 Other distributions need the equivalent packages: Qt 6.8+, a C++20 compiler, CMake 3.24+, Ninja, Python 3 and Node.js.
 

@@ -22,7 +22,6 @@
 #include <QtConcurrentRun>
 #include <utility>
 
-std::function<QNetworkRequest(const QUrl &)> RoundedArt::resolveServerArt;
 std::function<QUrl(const QUrl &)> RoundedArt::resolveVideoFrame;
 static QCache<QString, QImage> cache(8 * 1024 * 1024);
 static QHash<QString, QFutureWatcher<QImage> *> localLoads;
@@ -189,18 +188,14 @@ void RoundedArt::reload(bool preserve) {
     }));
     return;
   }
-  const bool server=m_source.scheme()=="sungcover";
-  QNetworkRequest serverRequest=server&&resolveServerArt?resolveServerArt(m_source):QNetworkRequest();
-  QUrl url=server?serverRequest.url():m_source;
-  if(!m_originalSizeFallback && !server){
+  QUrl url=m_source;
+  if(!m_originalSizeFallback){
     if(resolveVideoFrame && !artworkurl::videoId(url).isEmpty()){const auto cover=resolveVideoFrame(url);if(!cover.isEmpty())url=cover;}
     url=artworkurl::sized(url,m_pixels);
   }
-  if(url.isEmpty() || (url.scheme()!="https" && !(server&&url.scheme()=="http"))){finishTransition();return;}
-  QNetworkRequest req=server?serverRequest:QNetworkRequest(url);
-  if(server){req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);req.setAttribute(QNetworkRequest::CacheSaveControlAttribute,false);}
-  req.setAttribute(QNetworkRequest::CacheLoadControlAttribute,
-                   server?QNetworkRequest::AlwaysNetwork:QNetworkRequest::PreferCache);
+  if(url.isEmpty() || url.scheme()!="https"){finishTransition();return;}
+  QNetworkRequest req(url);
+  req.setAttribute(QNetworkRequest::CacheLoadControlAttribute,QNetworkRequest::PreferCache);
   auto r = manager()->get(req);
   m_reply = r;
   connect(r, &QNetworkReply::downloadProgress, this,
@@ -208,7 +203,7 @@ void RoundedArt::reload(bool preserve) {
             if (got > 4 * 1024 * 1024 || total > 4 * 1024 * 1024)
               r->abort();
           });
-  connect(r, &QNetworkReply::finished, this, [this, r, key, resized=(url!=m_source && !server)] {
+  connect(r, &QNetworkReply::finished, this, [this, r, key, resized=(url!=m_source)] {
     if (m_reply != r) {
       r->deleteLater();
       return;

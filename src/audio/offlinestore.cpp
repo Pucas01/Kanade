@@ -21,14 +21,6 @@ OfflineStore::OfflineStore(QObject *parent) : QObject(parent) {
 QString OfflineStore::keyFor(const QVariantMap &track, const QString &quality) {
   if (!track.value("localPath").toString().isEmpty())
     return {};
-  const auto source = track.value("source").toString();
-  if (source == "jellyfin" || source == "subsonic") {
-    const auto id = track.value("id").toString();
-    const auto server = track.value("server").toString();
-    if (id.isEmpty() || server.isEmpty())
-      return {};
-    return source + '|' + server + '|' + id + '|' + quality;
-  }
   const auto video = track.value("videoId").toString();
   return video.isEmpty() ? QString() : "yt|" + video + '|' + quality;
 }

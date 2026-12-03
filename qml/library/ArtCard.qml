@@ -13,7 +13,7 @@ Item {
     property real corner: Theme.shapeLargeIncreased
     property real parallax: 0
     readonly property string countLabel: track.count >= 0 ? track.count + (track.count === 1 ? " track" : " tracks") : ""
-    readonly property bool playableCover: !!(track.videoId || track.localPath || track.serverSong) || ["album", "playlist", "local", "local-album", "local-artist"].indexOf(track.kind) >= 0
+    readonly property bool playableCover: !!(track.videoId || track.localPath) || ["album", "playlist", "local", "local-album", "local-artist"].indexOf(track.kind) >= 0
     readonly property bool loadingCover: !!app.coverPlayId && app.coverPlayId === (track.browseId || track.id || "")
     property bool pooled: false
 

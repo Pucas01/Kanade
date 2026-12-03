@@ -31,22 +31,6 @@ Item {
         onTriggered: root.requestedPixels = root.targetPixels
     }
 
-    Connections {
-        function onAccountChanged() {
-            if (root.url.startsWith("sungcover:"))
-                art.source = "";
-
-        }
-
-        function onChanged() {
-            if (root.url.startsWith("sungcover:") && app.server.connected && !art.source.toString())
-                art.source = root.url;
-
-        }
-
-        target: app.server
-    }
-
     Rectangle {
         anchors.fill: parent
         visible: !root.shape

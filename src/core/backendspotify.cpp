@@ -1,9 +1,14 @@
 #include "core/backend.h"
 
 void Backend::wireSpotify() {
+  connect(&m_outputTap, &OutputTap::buffer, this, [this](const QAudioBuffer &buffer) {
+    if (m_remote)
+      meter(buffer);
+  });
+  connect(this, &Backend::settingsChanged, this, &Backend::updateOutputTap);
   connect(&m_spotifyPlayer, &SpotifyPlayer::transportChanged, this, [this] {
     updateOutputTap();
-    if (!m_remote || m_remoteKind != RemoteKind::Spotify)
+    if (!m_remote)
       return;
     if (m_spotifyPlayer.playing()) {
       m_wantPlay = true;
@@ -23,18 +28,18 @@ void Backend::wireSpotify() {
     emit playbackChanged();
   });
   connect(&m_spotifyPlayer, &SpotifyPlayer::progressed, this, [this] {
-    if (!m_remote || m_remoteKind != RemoteKind::Spotify)
+    if (!m_remote)
       return;
     if (m_sleepAtEnd)
       updateSleepGain();
     considerScrobble();
   });
   connect(&m_spotifyPlayer, &SpotifyPlayer::finished, this, [this] {
-    if (m_remote && m_remoteKind == RemoteKind::Spotify)
+    if (m_remote)
       trackEnded();
   });
   connect(&m_spotifyPlayer, &SpotifyPlayer::failed, this, [this](const QString &message) {
-    if (!m_remote || m_remoteKind != RemoteKind::Spotify)
+    if (!m_remote)
       return;
     m_wantPlay = false;
     m_resolving = false;

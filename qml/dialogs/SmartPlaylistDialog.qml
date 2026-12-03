@@ -216,8 +216,7 @@ MDialog {
                             text: ({
                                 "any": "Any source",
                                 "local": "Local files",
-                                "youtube": "YouTube Music",
-                                "subsonic": "Music server"
+                                "youtube": "YouTube Music"
                             })[dialog.sourceFilter]
                             tonal: true
                             onClicked: sources.popup(this, 0, height)
@@ -281,9 +280,6 @@ MDialog {
                     }, {
                         "key": "youtube",
                         "title": "YouTube Music"
-                    }, {
-                        "key": "subsonic",
-                        "title": "Music server"
                     }]
 
                     MMenuItem {

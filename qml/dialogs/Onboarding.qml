@@ -13,7 +13,6 @@ MDialog {
     property bool folderAdded: false
 
     signal browseRequested()
-    signal serverRequested()
 
     function finish() {
         app.onboarded = true;
@@ -220,10 +219,6 @@ MDialog {
                         "label": "Local",
                         "name": "onboardStart_files"
                     }, {
-                        "key": "server",
-                        "label": "Server",
-                        "name": "onboardStart_server"
-                    }, {
                         "key": "favorites",
                         "label": "Liked",
                         "name": "onboardStart_favorites"
@@ -232,25 +227,6 @@ MDialog {
                     onChosen: (value) => {
                         return app.startPage = value;
                     }
-                }
-
-                MButton {
-                    objectName: "onboardingServer"
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    leftAligned: true
-                    text: "Connect a music server…"
-                    symbol: "library"
-                    onClicked: root.serverRequested()
-                }
-
-                SungText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: "Subsonic, Navidrome and Jellyfin are supported. You can connect one at any time from Settings."
-                    color: Theme.muted
-                    font.pixelSize: Theme.labelMedium
-                    wrapMode: Text.Wrap
                 }
 
             }

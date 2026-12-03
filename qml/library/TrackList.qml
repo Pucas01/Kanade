@@ -500,8 +500,6 @@ ListView {
             if (hub.owner === list) {
                 if (list.queueMode)
                     app.moveQueueRows(hub.rows, at);
-                else if (app.serverPlaylistEditable)
-                    app.moveServerRows(hub.rows, at);
                 else
                     app.movePlaylistRows(list.playlistId, hub.rows, at);
             } else if (list.queueMode) {

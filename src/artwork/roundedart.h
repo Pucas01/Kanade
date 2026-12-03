@@ -92,7 +92,6 @@ public:
   Q_INVOKABLE qreal minimumScrim(const QColor &surface, const QColor &ink,
                                  qreal base, qreal target) const;
   static void clearCaches();
-  static std::function<QNetworkRequest(const QUrl &)> resolveServerArt;
   static std::function<QUrl(const QUrl &)> resolveVideoFrame;
   static void refreshFrames();
 signals:

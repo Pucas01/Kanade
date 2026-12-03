@@ -18,11 +18,11 @@ QVariantMap PlayerAdaptor::metadata() const {
                                 "/org/mpris/MediaPlayer2/track/" +
                                 b->trackToken()))},
           {"mpris:length", b->duration() * 1000},
-          {"mpris:artUrl", isServerSource(t.value("source"))?QVariant(b->serverArtwork()):QVariant(artworkurl::forDesktop(QUrl(b->displayArt(t))).toString())},
+          {"mpris:artUrl", QVariant(artworkurl::forDesktop(QUrl(b->displayArt(t))).toString())},
           {"xesam:title", t.value("title")},
           {"xesam:artist", QStringList{t.value("artist").toString()}},
           {"xesam:album", t.value("album")},
-          {"xesam:url", t.value("source")=="spotify"?"https://open.spotify.com/track/"+t.value("spotifyUri").toString().section(':',-1):isServerSource(t.value("source"))?QString():t.value("localPath").toString().isEmpty()?"https://music.youtube.com/watch?v="+t.value("videoId").toString():QUrl::fromLocalFile(t.value("localPath").toString()).toString()}};
+          {"xesam:url", t.value("source")=="spotify"?"https://open.spotify.com/track/"+t.value("spotifyUri").toString().section(':',-1):t.value("localPath").toString().isEmpty()?"https://music.youtube.com/watch?v="+t.value("videoId").toString():QUrl::fromLocalFile(t.value("localPath").toString()).toString()}};
 }
 void PlayerAdaptor::SetPosition(const QDBusObjectPath &id, qlonglong pos) {
   if (canSeek() && pos>=0 && pos<=b->duration()*1000 && id.path() ==
