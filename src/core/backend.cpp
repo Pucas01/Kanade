@@ -529,6 +529,7 @@ void Backend::playResults(int index) {
       break;
     }
   m_queue.reconcile(queueWithOrigin(items,"collection"));
+  setPlayOrigin(snapshot());
   playAt(actual);
 }
 void Backend::cancelCoverPlay() {
@@ -550,7 +551,7 @@ void Backend::playCover(const QVariantMap &item) {
     if(!error.isEmpty()){notifyError(error);return;}
     const auto songs=playable(rows);
     if(songs.isEmpty()){emit toast("No playable songs in this collection");return;}
-    invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));playAt(0);
+    invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(songs,"collection"));setPlayOrigin(snapshot());playAt(0);
   };
   if(kind=="local-album" || kind=="local-artist"){finish(localGroupRows(item),{});return;}
   if(kind=="local"){
@@ -564,6 +565,7 @@ void Backend::playItem(const QVariantMap &item) {
     return;
   invalidateUndo("queue");
   m_queue.reconcile(queueWithOrigin({item},"manual"));
+  setPlayOrigin({});
   playAt(0);
 }
 void Backend::playAt(int index, int direction) {
@@ -1911,7 +1913,18 @@ void Backend::playCollection(int index) {
   const auto all=m_collection.items();const auto target=m_collection.get(index);
   if(playable({target}).isEmpty())return;
   int actual=0;for(int i=0;i<index;++i)if(!playable({all[i]}).isEmpty())++actual;
-  invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(playable(all),"collection"));playAt(actual);
+  invalidateUndo("queue");m_queue.reconcile(queueWithOrigin(playable(all),"collection"));setPlayOrigin(snapshot());playAt(actual);
+}
+bool Backend::showPlayingOrigin() {
+  if(m_playOrigin.isEmpty())return false;
+  if(m_viewKey!=m_playOrigin.value("viewKey").toString()){
+    m_back.append(snapshot());
+    if(m_back.size()>12)m_back.removeFirst();
+    m_back.append(m_playOrigin);
+    back();
+  }
+  emit playingOriginShown();
+  return true;
 }
 void Backend::enqueueCollection() {
   auto items=playable(m_collection.items());if(items.isEmpty())return;

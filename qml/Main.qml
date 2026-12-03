@@ -124,6 +124,17 @@ ApplicationWindow {
         place(tracks,saved.tracks);place(shelves,saved.shelves);place(localPlaylists,saved.playlists);
         collectionTools=!!saved.tools || !!app.collection.query || app.collection.sortKey!=="original";
     }
+    property bool revealOriginPending: false
+    function showPlayingSource() {
+        if(app.currentIndex<0)return;
+        if(!app.showPlayingOrigin())activateSide("now");
+    }
+    function revealOrigin() {
+        if(!revealOriginPending || app.busy)return;
+        revealOriginPending=false;
+        tracks.forceLayout();
+        for(let i=0;i<app.collection.count;++i)if(app.collection.get(i).id===app.current.id){tracks.positionViewAtIndex(i,ListView.Center);return;}
+    }
     property bool revealPending: false
     function revealPlaying() {
         if(app.currentIndex<0)return;
@@ -1303,12 +1314,13 @@ ApplicationWindow {
                             }
                             ColumnLayout {
                                 id: nowDetails
-                                Layout.fillWidth: true; Layout.minimumWidth: 100; Layout.maximumWidth: 220
+                                Layout.fillWidth: true; Layout.minimumWidth: Math.min(100,implicitWidth); Layout.maximumWidth: Math.min(220,implicitWidth)
                                 spacing: 6; opacity: nowPresentation.fade*window.coverDetailsOpacity; transform: Translate { x: nowPresentation.offset }
-                                AbstractButton { objectName: "nowTitle"; Layout.fillWidth: true; implicitHeight: 24; focusPolicy: Qt.StrongFocus; enabled: app.currentIndex>=0; Accessible.name: "Now playing: " + (app.current.title || "Nothing playing"); onClicked: window.activateSide("now"); contentItem: MatchText { revealFocused: parent.activeFocus; sourceText: nowPresentation.shown.title || "Nothing playing"; font.pixelSize: Theme.titleMedium; emphasized: true } background: Item { MFocusRing { targetRadius: Theme.shapeExtraSmall; visible: parent.parent.visualFocus } } }
+                                AbstractButton { objectName: "nowTitle"; HoverHandler { id: titleHover; enabled: app.playingOrigin; cursorShape: Qt.PointingHandCursor } Layout.fillWidth: true; implicitHeight: 24; focusPolicy: Qt.StrongFocus; enabled: app.currentIndex>=0; Accessible.name: "Now playing: " + (app.current.title || "Nothing playing"); onClicked: window.showPlayingSource(); contentItem: MatchText { revealFocused: parent.activeFocus; sourceText: nowPresentation.shown.title || "Nothing playing"; font.pixelSize: Theme.titleMedium; emphasized: true; font.underline: app.playingOrigin && (titleHover.hovered || parent.visualFocus) } background: Item { MFocusRing { targetRadius: Theme.shapeExtraSmall; visible: parent.parent.visualFocus } } }
                                 AbstractButton { Layout.fillWidth: true; implicitHeight: 24; focusPolicy: Qt.StrongFocus; enabled: !!app.current.artistId; Accessible.name: "Go to " + (app.current.artist || "artist"); onClicked: app.open(window.relatedItem(app.current,"artist")); contentItem: MatchText { revealFocused: parent.activeFocus; sourceText: nowPresentation.shown.artist || ""; color: Theme.muted; font.pixelSize: Theme.bodyMedium } background: Item { MFocusRing { targetRadius: Theme.shapeExtraSmall; visible: parent.parent.visualFocus } } }
                             }
                             MButton { id: likeButton; symbol: "heart"; tip: app.liked?"Unlike":"Like"; toggle: true; selected: app.liked; enabled: app.currentIndex>=0; visible: playerLayout.showLike; onClicked: app.toggleLike(app.current) }
+                            Item { Layout.fillWidth: true }
                         }
                     }
                     Item {
@@ -2352,6 +2364,7 @@ ApplicationWindow {
     }
     Timer { id: toastTimer; interval: 4000; running: window.toastPending && !window.toastHasUndo && !app.error && !window.modalOpen && !toastHover.hovered && !toastUndo.activeFocus && !toastDismiss.activeFocus; onTriggered: window.toastPending=false }
     Connections { target: app; function onToast(message){window.toastPending=false;window.toastText=message;window.toastPending=true;} function onTrackChanged(){if(window.coverFlying)window.cancelCoverFlight();if(window.side==="lyrics" || window.compactMode || window.immersive)app.fetchLyrics();}
+        function onPlayingOriginShown(){window.revealOriginPending=true;Qt.callLater(window.revealOrigin);}
         function onViewAboutToChange(){window.rememberView();if(!window.albumOpening)window.cancelAlbumFlight();}
         function onCatalogChanged(){
             Qt.callLater(window.restoreView);if(window.albumFlying && !window.albumOpening && !app.busy)albumSettle.restart();

@@ -22,7 +22,7 @@ build/kanade
 
 ```bash
 flatpak install flathub org.kde.Platform//6.10 org.kde.Sdk//6.10 org.freedesktop.Sdk.Extension.node22//25.08
-flatpak-builder --user --install --force-clean build-flatpak flatpak/io.github.Pucas01.Kanade.yml
+flatpak-builder --user --install --force-clean --state-dir=$HOME/.cache/kanade-flatpak/state $HOME/.cache/kanade-flatpak/build flatpak/io.github.Pucas01.Kanade.yml
 flatpak run io.github.Pucas01.Kanade
 ```
 

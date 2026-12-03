@@ -96,6 +96,7 @@ class Backend : public QObject {
   Q_PROPERTY(QString listPaneId READ listPaneId NOTIFY listPaneChanged)
   Q_PROPERTY(Entries *queue READ queue CONSTANT)
   Q_PROPERTY(CollectionView *collection READ collection CONSTANT)
+  Q_PROPERTY(bool playingOrigin READ hasPlayingOrigin NOTIFY playingOriginChanged)
   Q_PROPERTY(Entries *recentlyPlayed READ recentlyPlayed CONSTANT)
   Q_PROPERTY(Scrobbler *scrobbler READ scrobbler CONSTANT)
   Q_PROPERTY(QVariantList audioDevices READ audioDevices NOTIFY audioDevicesChanged)
@@ -538,6 +539,8 @@ public:
   Q_INVOKABLE void playAt(int index, int direction=0);
   Q_INVOKABLE void playResults(int index = 0);
   Q_INVOKABLE void playCollection(int index = 0);
+  Q_INVOKABLE bool showPlayingOrigin();
+  bool hasPlayingOrigin() const {return !m_playOrigin.isEmpty();}
   Q_INVOKABLE void enqueueCollection();
   Q_INVOKABLE void playCover(const QVariantMap &item);
   Q_INVOKABLE void playItem(const QVariantMap &item);
@@ -589,6 +592,8 @@ signals:
   void cleanupChanged();
   void recentSearchesChanged();
   void catalogChanged();
+  void playingOriginShown();
+  void playingOriginChanged();
   void errorChanged();
   void trackChanged();
   void playbackChanged();
@@ -742,7 +747,7 @@ private:
   QStringList m_viewOrder;
   QString m_page = "home", m_title = "Listen", m_cover, m_error, m_lyrics,
           m_libraryId;
-  QVariantMap m_request, m_lyricOffsets;
+  QVariantMap m_request, m_lyricOffsets, m_playOrigin;
   QString m_retryTarget, m_undoType, m_undoMessage;
   QVariantList m_undoRows;
   int m_undoIndex = -1;
@@ -764,6 +769,7 @@ private:
   QString m_coverPlayId;
   quint64 m_coverPlayToken = 0;
   quint64 m_browseSerial = 0;
+  void setPlayOrigin(QVariantMap origin) {m_playOrigin = std::move(origin); emit playingOriginChanged();}
   void cancelCoverPlay();
   bool m_busy = false, m_more = false, m_resolving = false,
        m_lyricsBusy = false, m_retry = false, m_wantPlay = false;
