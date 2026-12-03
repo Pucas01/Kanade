@@ -763,6 +763,7 @@ private:
   quint64 m_recordedToken=0;
   QString m_coverPlayId;
   quint64 m_coverPlayToken = 0;
+  quint64 m_browseSerial = 0;
   void cancelCoverPlay();
   bool m_busy = false, m_more = false, m_resolving = false,
        m_lyricsBusy = false, m_retry = false, m_wantPlay = false;

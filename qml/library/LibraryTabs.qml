@@ -49,8 +49,8 @@ Flickable {
         "label": "Artists",
         "key": "sp-artists",
         "name": "spotifyArtistsTab"
-    }]
-    readonly property var shownEntries: app.source === "spotify" ? spotifyEntries : app.youtubeAccount ? entries.slice(0, 2).concat([{
+    }, entries[2], entries[4]]
+    readonly property var shownEntries: secondary ? entries : app.source === "spotify" ? spotifyEntries : app.youtubeAccount ? entries.slice(0, 2).concat([{
         "label": "Albums",
         "key": "yt-albums",
         "name": "youtubeAlbumsTab"

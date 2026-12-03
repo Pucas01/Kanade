@@ -389,7 +389,7 @@ ApplicationWindow {
     }
     function focusSearch() {
         if(immersive)toggleImmersive();
-        side="";app.startSearch();destination="search";
+        app.startSearch();destination="search";
         searchField.forceActiveFocus();searchField.selectAll();
         Qt.callLater(()=>{if(!searchField.activeFocus){searchField.forceActiveFocus();searchField.selectAll();}});
     }
@@ -470,7 +470,7 @@ ApplicationWindow {
             else applyLibrary(app.source==="spotify"?"sp-liked":"favorites")
         })
     }
-    function applyLibrary(kind) { destination="library";libraryTab=kind;localPlaylist="";side="";app.library(kind); }
+    function applyLibrary(kind) { destination="library";libraryTab=kind;localPlaylist="";app.library(kind); }
     function chooseLibrary(kind) {
         const from=libraryOrder.indexOf(libraryTab), to=libraryOrder.indexOf(kind)
         if(destination!=="library" || from<0 || to<0)destinationTransition.fadeThrough(() => applyLibrary(kind))

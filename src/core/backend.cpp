@@ -397,7 +397,10 @@ void Backend::browseRequest(QVariantMap req, bool push) {
   m_request = req;
   m_busy = true;
   emit catalogChanged();
-  catalogRequest(req, [this, op, extend](const QVariantMap &data) {
+  const auto serial = ++m_browseSerial;
+  catalogRequest(req, [this, op, extend, serial](const QVariantMap &data) {
+    if (serial != m_browseSerial)
+      return;
     m_busy = false;
     if (!data.value("ok").toBool()) {
       notifyError(data.value("error").toString(), "catalog");

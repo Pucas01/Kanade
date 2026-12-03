@@ -244,12 +244,12 @@ void RoundedArt::fitTextureSize() {
     setTextureSize(QSize(1, 1));
     return;
   }
-  if (full.isEmpty() || m_radius > 0 || m3::hasShape(m_shape)) {
+  if (full.isEmpty() || m3::hasShape(m_shape) || (m_radius > 0 && m_blur <= 0)) {
     setTextureSize({});
     return;
   }
   const QImage &sized = art.isNull() ? behind : art;
-  const int carried = qMax(sized.width(), sized.height());
+  const int carried = m_radius > 0 ? qMax(qMax(sized.width(), sized.height()), 512) : qMax(sized.width(), sized.height());
   const int spans = qMax(full.width(), full.height());
   if (carried >= spans) {
     setTextureSize({});
