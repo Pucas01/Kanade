@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
   app.setApplicationDisplayName("Kanade");
   app.setOrganizationName("Kanade");
   app.setApplicationVersion("0.12.0");
-  app.setDesktopFileName("kanade");
+  app.setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "kanade"));
   migrateLegacyData();
   const auto args = app.arguments();
   if (args.contains("--version")) {

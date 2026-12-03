@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/kanade.png" alt="Kanade logo" width="160">
+</p>
+
 # Kanade
 
 A native Linux music player for YouTube Music, Spotify and local files.
@@ -12,6 +16,14 @@ cmake --build build
 python3 -m venv runtime
 runtime/bin/pip install -r helper/requirements.txt
 build/kanade
+```
+
+## Flatpak
+
+```bash
+flatpak install flathub org.kde.Platform//6.10 org.kde.Sdk//6.10 org.freedesktop.Sdk.Extension.node22//25.08
+flatpak-builder --user --install --force-clean build-flatpak flatpak/io.github.Pucas01.Kanade.yml
+flatpak run io.github.Pucas01.Kanade
 ```
 
 ## License

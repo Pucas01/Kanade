@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Pucas01.Kanade</id>
+  <name>Kanade</name>
+  <summary>Native music player for YouTube Music, Spotify and local files</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Kanade is a native Linux music player for YouTube Music, Spotify and local music files.</p>
+  </description>
+  <url type="homepage">https://github.com/Pucas01/Kanade</url>
+  <developer id="io.github.pucas01">
+    <name>Pucas01</name>
+  </developer>
+  <launchable type="desktop-id">io.github.Pucas01.Kanade.desktop</launchable>
+  <provides>
+    <binary>kanade</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.12.0" date="2026-12-03"/>
+  </releases>
+</component>
