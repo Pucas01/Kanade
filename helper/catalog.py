@@ -7,15 +7,10 @@ from urllib.parse import urlparse, parse_qs
 
 
 def artwork(item):
-    # Search and browse results carry `thumbnails`. A watch playlist carries
-    # `thumbnail`, singular, because ytmusicapi's parse_watch_track writes that
-    # key, and radio and autoplay are both built from watch playlists. Reading
-    # only the plural left every song they queued without a cover.
     thumbs = item.get('thumbnails') or item.get('thumbnail') or []
     if not thumbs:
         return ''
     src = thumbs[-1].get('url', '')
-    # Google returns tiny search thumbnails; ask the same image service for 544px.
     if 'googleusercontent.com/' in src or 'ggpht.com/' in src:
         src = re.sub(r'=w\d+-h\d+[^?]*$', '=w544-h544-l90-rj', src)
     return src
@@ -117,9 +112,6 @@ def lyric_fallback(req):
     return None
 
 
-# Bits per sample, which ffprobe reports directly for lossless formats and only
-# through the decoder's sample format for the rest. A lossy codec has no
-# meaningful depth of its own, so it reports none.
 def sample_depth(stream):
     raw = stream.get('bits_per_raw_sample')
     try:
@@ -130,7 +122,6 @@ def sample_depth(stream):
     return depths.get(str(stream.get('sample_fmt') or '').lower(), 0)
 
 
-# ReplayGain and R128 loudness tags, mapped to the names the player reads.
 GAIN_TAGS = {'replaygain_track_gain':'replaygainTrackGain','replaygain_album_gain':'replaygainAlbumGain','r128_track_gain':'r128TrackGain'}
 AUDIO_EXTENSIONS = {'.mp3','.flac','.ogg','.opus','.m4a','.aac','.wav','.aiff','.aif','.wma'}
 
@@ -300,9 +291,7 @@ def local_files(req):
             if not any(stream.get('codec_type')=='audio' for stream in data.get('streams',[])): raise ValueError('No audio stream')
             audio = next(stream for stream in data['streams'] if stream.get('codec_type') == 'audio')
             info = data.get('format',{}); tags = {k.lower():v for k,v in info.get('tags',{}).items()}
-            # Vorbis comments live on the audio stream; ID3 lives on the container.
             tags = {**{k.lower():v for k,v in audio.get('tags',{}).items()}, **tags}
-            # FLAC and Opus keep loudness tags on the audio stream, MP3 on the container.
             gain = {**{k:str(tags[k])[:32] for k in GAIN_TAGS if tags.get(k)},
                     **{k.lower():str(v)[:32] for k,v in audio.get('tags',{}).items() if k.lower() in GAIN_TAGS and v}}
             seconds = float(info.get('duration') or 0)
@@ -326,22 +315,77 @@ def local_files(req):
     return {'items':items,'failed':errors}
 
 
-# What each streaming quality asks YouTube for.
-#
-# Standard prefers Opus in WebM, which YouTube serves at about 130 kbps: the
-# same bytes as the AAC this used to ask for, at better quality per bit. Data
-# saver caps the bitrate instead, and YouTube's next Opus rung down is about
-# 67 kbps, a little over half the download. A retry after a failed stream
-# swaps the container, so it genuinely tries something else.
 def audio_format(quality, fallback=False):
     cap = '[abr<=80]' if quality == 'saver' else ''
     containers = ('m4a', 'webm') if fallback else ('webm', 'm4a')
     choices = ['bestaudio[ext=%s]%s' % (c, cap) for c in containers]
     choices.append('bestaudio' + cap)
     if cap:
-        # Nothing under the cap means a recording YouTube only offers above it.
         choices.append('worstaudio')
     return '/'.join(choices)
+
+
+BROWSERS = ('firefox', 'chromium', 'chrome', 'brave', 'vivaldi', 'edge', 'opera')
+COOKIE_SUFFIXES = ('youtube.com', 'google.com')
+AUTH_COOKIE = '__Secure-3PAPISID'
+ACCOUNT_ORIGIN = 'https://music.youtube.com'
+NEEDS_LOGIN = re.compile(r'\b(sign in|log in|bot|age-restricted|confirm your age|members-only|private video)\b', re.I)
+
+
+def _wanted(cookie):
+    domain = cookie.domain.lstrip('.')
+    return any(domain == s or domain.endswith('.' + s) for s in COOKIE_SUFFIXES)
+
+
+def _load_jar(path):
+    from yt_dlp.cookies import YoutubeDLCookieJar
+    jar = YoutubeDLCookieJar(path)
+    jar.load(ignore_discard=True, ignore_expires=True)
+    return jar
+
+
+def _save_private(jar, path):
+    import os
+    temporary = path + '.part'
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.close(descriptor)
+    jar.save(temporary, ignore_discard=True, ignore_expires=True)
+    os.replace(temporary, path)
+
+
+def browser_cookies(req):
+    from yt_dlp.cookies import YoutubeDLCookieJar, extract_cookies_from_browser
+    browser = req.get('browser', '')
+    if browser not in BROWSERS:
+        raise ValueError('Unsupported browser')
+    jar = YoutubeDLCookieJar()
+    for cookie in extract_cookies_from_browser(browser):
+        if _wanted(cookie):
+            jar.set_cookie(cookie)
+    if not any(c.name == AUTH_COOKIE for c in jar):
+        raise ValueError('Log in to YouTube Music in that browser first, then try again.')
+    _save_private(jar, req['path'])
+
+
+def account_api(path):
+    from ytmusicapi import YTMusic
+    from ytmusicapi.helpers import get_authorization, sapisid_from_cookie
+    header = _load_jar(path).get_cookie_header(ACCOUNT_ORIGIN)
+    if AUTH_COOKIE not in header:
+        raise ValueError('These cookies carry no YouTube login. Log in again.')
+    sapisid = sapisid_from_cookie(header)
+    api = YTMusic(auth={'cookie': header, 'x-goog-authuser': '0',
+                        'authorization': get_authorization(sapisid + ' ' + ACCOUNT_ORIGIN),
+                        'origin': ACCOUNT_ORIGIN, 'x-origin': ACCOUNT_ORIGIN}, requests_session=True)
+    api._session.request = _timeout_request(api._session.request, 20)
+    return api
+
+
+def account_name(api):
+    name = api.get_account_info().get('accountName', '')
+    if not name:
+        raise ValueError('YouTube did not recognise these cookies. Log in again.')
+    return name
 
 
 def run(req):
@@ -373,35 +417,61 @@ def run(req):
                 'format': audio_format(req.get('quality', 'standard'), req.get('fallback')), 'socket_timeout': 18,
                 'retries': 2, 'extractor_retries': 2, 'cachedir': False,
                 'js_runtimes': {'node': {}}, 'skip_download': True}
-        if req.get('cookies'):
-            opts['cookiefile'] = req['cookies']
-        if op == 'buffer':
-            from pathlib import Path
-            directory=Path(req['directory']).resolve(strict=True)
-            # This path is a C++-created private temporary directory, never a library download.
-            for child in directory.iterdir():
-                if child.is_file(): child.unlink()
-            def bound_size(progress):
-                if progress.get('downloaded_bytes',0)>32*1024*1024:
-                    raise RuntimeError('This track is too large for temporary buffering')
-            opts.update(skip_download=False, max_filesize=32*1024*1024,
-                        outtmpl=str(directory/(vid+'.%(ext)s')),progress_hooks=[bound_size])
+        def attempt(opts):
+            if op == 'buffer':
+                from pathlib import Path
+                directory=Path(req['directory']).resolve(strict=True)
+                for child in directory.iterdir():
+                    if child.is_file(): child.unlink()
+                def bound_size(progress):
+                    if progress.get('downloaded_bytes',0)>32*1024*1024:
+                        raise RuntimeError('This track is too large for temporary buffering')
+                opts.update(skip_download=False, max_filesize=32*1024*1024,
+                            outtmpl=str(directory/(vid+'.%(ext)s')),progress_hooks=[bound_size])
+                with yt_dlp.YoutubeDL(opts) as dl:
+                    info=dl.extract_info('https://music.youtube.com/watch?v='+vid,download=True)
+                    path=Path(dl.prepare_filename(info))
+                if not path.is_file():
+                    if (info.get('filesize') or info.get('filesize_approx') or 0)>32*1024*1024:
+                        return {'url':info['url'],'headers':info.get('http_headers',{}),'seconds':info.get('duration',0)}
+                    raise RuntimeError('Could not buffer this track')
+                return {'file':str(path),'seconds':info.get('duration',0)}
             with yt_dlp.YoutubeDL(opts) as dl:
-                info=dl.extract_info('https://music.youtube.com/watch?v='+vid,download=True)
-                path=Path(dl.prepare_filename(info))
-            if not path.is_file():
-                if (info.get('filesize') or info.get('filesize_approx') or 0)>32*1024*1024:
-                    return {'url':info['url'],'headers':info.get('http_headers',{}),'seconds':info.get('duration',0)}
-                raise RuntimeError('Could not buffer this track')
-            return {'file':str(path),'seconds':info.get('duration',0)}
-        with yt_dlp.YoutubeDL(opts) as dl:
-            info = dl.extract_info('https://music.youtube.com/watch?v=' + vid, download=False)
-        if not info or not info.get('url'):
-            raise RuntimeError('No playable audio stream returned')
-        return {'url': info['url'], 'headers': info.get('http_headers', {}), 'seconds': info.get('duration', 0)}
+                info = dl.extract_info('https://music.youtube.com/watch?v=' + vid, download=False)
+            if not info or not info.get('url'):
+                raise RuntimeError('No playable audio stream returned')
+            return {'url': info['url'], 'headers': info.get('http_headers', {}), 'seconds': info.get('duration', 0)}
+        if req.get('cookies'):
+            try:
+                return attempt(opts)
+            except Exception as exc:
+                if not NEEDS_LOGIN.search(str(exc)): raise
+            opts = {**opts, 'cookiefile': req['cookies']}
+        return attempt(opts)
+    if op == 'sign-in':
+        browser_cookies(req)
+        try:
+            return {'account': account_name(account_api(req['path']))}
+        except Exception:
+            import os
+            if os.path.exists(req['path']): os.remove(req['path'])
+            raise
+    if op == 'account':
+        return {'account': account_name(account_api(req['cookies']))}
+    if op == 'liked':
+        data = account_api(req['cookies']).get_liked_songs(limit=min(max(int(req.get('limit', 1000)), 1), 5000))
+        return {'items': clean(data.get('tracks', []), 'song', data)}
+    if op == 'library-playlists':
+        items = account_api(req['cookies']).get_library_playlists(limit=200)
+        return {'items': clean([i for i in items if i.get('playlistId') not in ('LM', 'SE')], 'playlist')}
+    if op == 'rate':
+        from ytmusicapi.models.content.enums import LikeStatus
+        if not re.fullmatch(r'[A-Za-z0-9_-]{11}', req.get('id', '')):
+            raise ValueError('Invalid YouTube video ID')
+        account_api(req['cookies']).rate_song(req['id'], LikeStatus.LIKE if req.get('liked') else LikeStatus.INDIFFERENT)
+        return {}
     from ytmusicapi import YTMusic
-    api = YTMusic(requests_session=True)
-    # Bound network calls; outer C++ watchdog also terminates stalled operations.
+    api = account_api(req['cookies']) if op in ('home', 'playlist') and req.get('cookies') else YTMusic(requests_session=True)
     api._session.request = _timeout_request(api._session.request, 8 if op == 'lyrics' else 20)
     if op == 'home':
         return {'sections': [{'title': s.get('title', ''), 'items': clean(s.get('contents', []))}
@@ -414,7 +484,12 @@ def run(req):
         data.update(type='album', browseId=req['id'])
         return {'title': data.get('title', ''), 'artist': ', '.join(a.get('name','') for a in data.get('artists',[]) if isinstance(a,dict)), 'year': data.get('year',''), 'art': artwork(data), 'items': clean(data.get('tracks', []), 'song', data)}
     if op == 'playlist':
-        data = api.get_playlist(req['id'], limit=min(int(req.get('limit', 100)), 5000))
+        limit = min(int(req.get('limit', 100)), 5000)
+        try:
+            data = api.get_playlist(req['id'], limit=limit)
+        except Exception:
+            if not req.get('cookies'): raise
+            data = YTMusic(requests_session=True).get_playlist(req['id'], limit=limit)
         return {'title': data.get('title', ''), 'art': artwork(data), 'items': clean(data.get('tracks', []), 'song', data), 'total': data.get('trackCount', 0)}
     if op == 'artist':
         data = api.get_artist(req['id'])
@@ -444,7 +519,7 @@ def run(req):
                 fallback = lyric_fallback(req)
                 if fallback: return fallback
             except Exception:
-                pass  # Keep usable YouTube lyrics if the secondary service fails.
+                pass
         if failure and not result['lyrics']: raise failure
         return result
     if op == 'link':

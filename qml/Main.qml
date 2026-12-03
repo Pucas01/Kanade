@@ -5,6 +5,10 @@ import QtQuick.Templates as T
 import QtQuick.Layouts
 import QtCore
 import Sung.Native 1.0
+import "dialogs"
+import "library"
+import "material"
+import "player"
 
 ApplicationWindow {
     id: window
@@ -18,8 +22,6 @@ ApplicationWindow {
     RoundedArt {
         id: accentSample; objectName: "accentSample"; visible: false; pixels: 48
         source: app.artworkAccent ? (app.current.art || "") : ""
-        // Keep the old scheme during the decoder gap. RoundedArt emits ready
-        // again when the new pixels arrive, so the seed changes with the cover.
         onReadyChanged: {
             if (!source.toString() || ready)
                 Theme.artworkSeed=source.toString() ? seedColor() : "transparent";
@@ -30,13 +32,8 @@ ApplicationWindow {
     property string libraryTab: "favorites"
     property string localPlaylist: ""
     property string side: ""
-    // The queue panel shows what is coming, or what has just gone.
     property string queueTab: "next"
     property bool collectionTools: false
-    // Where the library's primary action applies. The rail's slot and the FAB
-    // itself both ask this rather than each other: a slot sized by whether its
-    // child is visible, holding a child whose visibility is its parent's, never
-    // opens.
     readonly property bool libraryAddApplies: destination==="library" && !localPlaylist
                                               && ["files","local-albums","local-artists","playlists"].indexOf(libraryTab)>=0
     property var miniPlayer: null
@@ -44,26 +41,13 @@ ApplicationWindow {
     onUiActiveChanged: {app.setUiActive(uiActive);if(!uiActive){cancelCoverFlight();cancelAlbumFlight();}}
     Binding { target: motionArtwork; property: "source"; value: window.uiActive && app.motion && app.animatedArtwork ? (app.currentMotionArt || "") : "" }
     Binding { target: motionArtwork; property: "running"; value: window.uiActive && app.playing && app.motion && app.animatedArtwork }
-    // The Motion layout fills the window with the cover, so only there is it
-    // fetched and decoded large; every other surface shares the small one.
     readonly property bool motionLayoutShown: immersive && !!immersiveLoader.item && immersiveLoader.item.motionLayout
-    // Its shape and size follow the window once a resize has settled, so
-    // dragging an edge does not start a download at every step.
     property size motionWindow: Qt.size(width, height)
-    // Restarted by onWidthChanged and onHeightChanged below.
     Timer { id: motionWindowSettle; interval: 600; onTriggered: window.motionWindow = Qt.size(window.width, window.height) }
-    // Apple's square cover or its 3:4 tall one, whichever is nearer the
-    // window's shape: the two meet at the geometric mean of their aspects,
-    // sqrt(4/3), where each would crop the same share of itself.
     readonly property bool motionTall: motionWindow.height > motionWindow.width*Math.sqrt(4/3)
-    // Apple's streams behind 1080p, 2K and 4K (helper/online_artwork.py):
-    // their widths, and their longest sides for the decoder.
     readonly property var motionTiers: [1080, 1920, 2160]
     readonly property var motionWidths: motionTall ? [1078, 1662, 2048] : [1080, 1920, 2160]
     readonly property var motionHeights: motionTall ? [1438, 2216, 2732] : [1080, 1920, 2160]
-    // Auto takes the smallest that fills the window without enlarging it:
-    // a cover filling the window needs the window's width, or the width its
-    // height asks of the cover's shape, whichever is more.
     readonly property int motionAutoTier: {
         const need = Math.max(motionWindow.width, motionWindow.height*(motionTall ? 3/4 : 1))*Screen.devicePixelRatio
         const at = motionWidths.findIndex(w => w >= need)
@@ -75,7 +59,7 @@ ApplicationWindow {
     property var fileDialogs: null
     function openFileDialog(kind) {
         if(!fileDialogs) {
-            const component=Qt.createComponent("FileDialogs.qml");
+            const component=Qt.createComponent("dialogs/FileDialogs.qml");
             fileDialogs=component.createObject(window,{ownerWindow:window});
             if(!fileDialogs){console.error(component.errorString());return;}
         }
@@ -86,16 +70,8 @@ ApplicationWindow {
     property bool wasMaximized: false
     property bool geometryReady: false
     property var homeSections: {app.sections;app.pins;app.homeOrder;app.hiddenHomeSections;return app.homeSections();}
-    // Whether this page has something other than a list of songs to show: the
-    // shelves themselves, or the prompt that offers them back once they have
-    // all been hidden. It is not the same question as whether the catalogue
-    // returned sections. The feed also carries the pinned row, and asking the
-    // catalogue put the list's empty state on top of the pins whenever the
-    // catalogue came back with nothing, which is what an offline home is.
     readonly property bool feedShowing: homeSections.length>0
                                       || (app.page==="home" && app.homeSections(true).length>0)
-    // Home has no cover of its own, so it borrows one: the playing track when
-    // there is one, otherwise the first artwork its shelves have loaded.
     readonly property string homeArtwork: {
         if(app.current.art)return app.current.art;
         for(const section of window.homeSections){
@@ -116,29 +92,18 @@ ApplicationWindow {
     property bool toastPending: false
     readonly property bool toastHasUndo: !!app.undoMessage && toastText === app.undoMessage
     readonly property bool serverDisconnected: app.page === "server" && !app.server.connected && !app.server.connecting
-    // Material's window size classes, and the pane margins and grid gutter it
-    // keys to them. The feed on Home reads its card size off the same classes,
-    // so a wider window shows more of the library rather than the same amount
-    // stretched across it.
     readonly property string sizeClass: width<600?"compact":width<840?"medium":width<1200?"expanded":width<1600?"large":"extraLarge"
-    // The classes as questions a layout can ask. Every decision about what fits
-    // reads one of these, so it names a breakpoint Material publishes rather
-    // than a number that happens to look about right.
     readonly property bool atLeastMedium: width >= 600
     readonly property bool atLeastExpanded: width >= 840
     readonly property bool atLeastLarge: width >= 1200
     readonly property int paneMargin: sizeClass==="compact"?16:24
     readonly property int paneGutter: sizeClass==="compact"||sizeClass==="medium"?16:24
     readonly property int feedCardWidth: sizeClass==="large"?210:sizeClass==="extraLarge"?230:190
-    // Material scrims the page while the search view is open, so what the view
-    // offers is plainly in front of the page rather than part of it.
     readonly property bool searchViewOpen: searchSuggestions.visible
     property bool searchFocused: (window.activeFocusItem && window.activeFocusItem.handlesTextInput===true) || searchField.activeFocus || (window.activeFocusItem && window.activeFocusItem.objectName==="lyricSearchField")
     readonly property bool editableLocal: {app.playlists;return !!localPlaylist && !app.smartPlaylist(localPlaylist).id;}
-    // ModalBottomSheet.kt keeps the page behind its scrim out of traversal.
-    // Playback keys are gated with the other page shortcuts while it is open.
     readonly property bool modalOpen: immersiveQueue.visible || panelSheet.open || otherModalOpen
-    readonly property bool otherModalOpen: trimDialog.visible || onboarding.visible || artworkViewer.visible || (immersiveLoader.item && immersiveLoader.item.popupVisible) || viewLayoutDialog.visible || volumeControl.popupVisible || homeEditor.visible || outputPicker.visible || sessionsDialog.visible || statsDialog.visible || playlistVersionsDialog.visible || playlistCoverDialog.visible || commandPalette.visible || artworkControls.visible || smartDialog.visible || trackDetails.visible || shortcutHelp.visible || duplicateDialog.visible || serverToolbar.dialogOpen || serverConnection.visible || serverAddDialog.visible || serverRenameDialog.visible || serverDeleteDialog.visible || serverRatingDialog.visible || musicFoldersDialog.visible || musicFolderEntry.visible || cleanupDialog.visible || navigationDrawer.visible || bulkActions.visible || volumeStepMenu.visible || rateDialog.visible || lyricTimingDialog.visible || settingsDialog.visible || playlistDialog.visible || addPlaylistDialog.visible || deletePlaylistDialog.visible || actions.visible || playlistActions.visible || sleepMenu.visible || (fileDialogs!==null && fileDialogs.visible) || audioDeviceDialog.visible || collectionSort.menuOpen
+    readonly property bool otherModalOpen: trimDialog.visible || onboarding.visible || artworkViewer.visible || (immersiveLoader.item && immersiveLoader.item.popupVisible) || viewLayoutDialog.visible || volumeControl.popupVisible || homeEditor.visible || outputPicker.visible || sessionsDialog.visible || statsDialog.visible || playlistVersionsDialog.visible || playlistCoverDialog.visible || commandPalette.visible || artworkControls.visible || smartDialog.visible || trackDetails.visible || shortcutHelp.visible || duplicateDialog.visible || serverToolbar.dialogOpen || serverConnection.visible || youtubeSignIn.visible || serverAddDialog.visible || serverRenameDialog.visible || serverDeleteDialog.visible || serverRatingDialog.visible || musicFoldersDialog.visible || musicFolderEntry.visible || cleanupDialog.visible || navigationDrawer.visible || bulkActions.visible || volumeStepMenu.visible || rateDialog.visible || lyricTimingDialog.visible || settingsDialog.visible || playlistDialog.visible || addPlaylistDialog.visible || deletePlaylistDialog.visible || actions.visible || playlistActions.visible || sleepMenu.visible || (fileDialogs!==null && fileDialogs.visible) || audioDeviceDialog.visible || collectionSort.menuOpen
     property bool sliderFocused: window.activeFocusItem && window.activeFocusItem.handlesArrowKeys === true
     function selectedView() {var item=window.activeFocusItem;while(item){if(item.sourceRows!==undefined)return item;item=item.parent;}return tracks;}
     function addBatch(view) {batchItems=view.selection.items();addPlaylistDialog.open();}
@@ -220,8 +185,6 @@ ApplicationWindow {
         playbackHud.show(app.volume>0?"volume":"mute",Math.round(app.volume*100)+"%");
         if(immersiveLoader.item)immersiveLoader.item.wake();
     }
-    // A panel width of nought means nobody has dragged it, so it follows the
-    // canonical supporting pane proportion instead.
     Settings { id: geometry; category: "Window"; property int width: 1180; property int height: 800; property real panelWidth: 0 }
     Settings { id: railSettings; category: "Navigation"; property bool expanded: false }
     Component.onCompleted: { windowResources.manage(window);width=geometry.width;height=geometry.height;geometryReady=true;app.setUiActive(uiActive);if(!app.onboarded)Qt.callLater(()=>{if(!app.onboarded)onboarding.open();}); }
@@ -236,10 +199,6 @@ ApplicationWindow {
     function cancelAlbumFlight(){albumSettle.stop();albumTimeout.stop();albumFlight.stop();albumFlying=false;albumReturning=false;albumFly.url="";}
     function openCollection(item,source){
         cancelAlbumFlight();
-        // Material's container transform carries a card into the page it opens,
-        // and it is the shape that carries it: the cover keeps its own corner
-        // at the start and takes the detail's at the end. Any collection with a
-        // cover can make that move, not only an album.
         if(app.motion && window.uiActive && source && item.art
            && ["album","local-album","artist","local-artist","playlist","local-playlist"].indexOf(item.kind)>=0){
             const at=source.mapToItem(window.contentItem,0,0);
@@ -253,8 +212,6 @@ ApplicationWindow {
             albumOpening=true;app.open(item);albumOpening=false;albumFlightView=app.viewKey;
             if(albumFlying){albumTimeout.restart();albumSettle.restart();}
         }
-        // A cover that flies carries the relationship on its own; without one
-        // the move is Material's forward step through the hierarchy.
         if(albumFlying)step()
         else destinationTransition.forwardBackward(step,true)
     }
@@ -296,8 +253,6 @@ ApplicationWindow {
     Artwork {id:albumFly;objectName:"albumFlightArtwork";z:79;visible:window.albumFlying;pixels:480
         property real endX:0;property real endY:0;property real endSize:0;property real endRadius:24
     }
-    // PaneMotion.kt:150-177 uses DefaultSpatial for pane bounds. The flying
-    // cover changes bounds and corner radius with the same spatial spring.
     ParallelAnimation {id:albumFlight;objectName:"albumFlightMotion"
         NumberAnimation {target:albumFly;property:"x";to:albumFly.endX;duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}
         NumberAnimation {target:albumFly;property:"y";to:albumFly.endY;duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}
@@ -309,8 +264,6 @@ ApplicationWindow {
     Connections {target:app;function onSettingsChanged(){if(!app.motion)window.cancelAlbumFlight();}}
     property bool coverFlying: false
     property real coverDetailsOpacity: coverFlying?0:1
-    // MotionScheme.kt:223-228 gives FastEffects a critically damped spring;
-    // cover detail opacity cannot pass through the wrong value.
     Behavior on coverDetailsOpacity { id:coverDetailsFadeBehavior; NumberAnimation { objectName:"coverDetailsFadeMotion"; duration: app.motion?Theme.springFastEffectsMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springFastEffects } }
     property point flightGlobal: Qt.point(0,0)
     function cancelCoverFlight() {coverFlightAnimation.stop();flightSettle.stop();coverFlying=false;flyingCover.url="";}
@@ -339,7 +292,6 @@ ApplicationWindow {
         id: flyingCover; objectName: "flyingArtwork"; z: 80; visible: window.coverFlying; pixels: 800; fit:app.currentArtworkFit
         property real endX: 0; property real endY: 0; property real endWidth: 0; property real endHeight: 0; property real endRadius: 0
     }
-    // PaneMotion.kt:150-177 uses DefaultSpatial for pane bounds and sizing.
     ParallelAnimation {
         id: coverFlightAnimation
         objectName: "coverFlightMotion"
@@ -386,9 +338,6 @@ ApplicationWindow {
         return {kind:kind,title:kind==="artist"?item.artist:item.album,browseId:item[kind+"Id"],remoteId:item[kind+"Id"],source:item.source || "",server:item.server || ""}
     }
     function openServerConnection() {serverConnection.open()}
-    // The field is part of the Search page rather than the window, so reaching
-    // it means arriving there first; an item that is not on screen yet cannot
-    // take the focus.
     function focusSearch() {
         if(app.page==="server"){searchField.forceActiveFocus();searchField.selectAll();return;}
         if(immersive)toggleImmersive();
@@ -396,27 +345,9 @@ ApplicationWindow {
         searchField.forceActiveFocus();searchField.selectAll();
         Qt.callLater(()=>{if(!searchField.activeFocus){searchField.forceActiveFocus();searchField.selectAll();}});
     }
-    // WCAG 2.2 2.4.11 (Focus Not Obscured): a control reached from the
-    // keyboard must not sit hidden inside its scroller. Compose brings a
-    // focused child into view in its scroll container; Qt Quick's Flickable
-    // does not, and Qt documents no ensure-visible for it, so every list,
-    // grid, pane and dialog gets the same rule here. Each Flickable around the
-    // newly focused control scrolls the least distance that shows it, inner
-    // scrollers first, at once, as browsers and QScrollArea do for focus.
-    // Keyboard and programmatic focus both count (a row can hand focus to its
-    // own action); focus from a click does not, so the view never moves what
-    // is under the pointer. Controls, TextField and TextArea report the reason.
-    // Only Tab stops are revealed: a list that takes focus hands it on to its
-    // current item, and the list positions that item itself (the lyrics keep
-    // their keyboard line, not the playing one).
     function revealFocus(item) {
         if(!item || !item.activeFocusOnTab || item.focusReason===Qt.MouseFocusReason)return;
-        // The focus ring stands Theme.focusRingOutset outside the control;
-        // keep it in view.
         const ring=Theme.focusRingOutset;
-        // What the window really shows of a scroller: its own rectangle cut by
-        // every clipping ancestor and by the window. A list can run on under
-        // a pane's edge or a sheet's foot, so its own height is not enough.
         function shown(target) {
             const r=target.mapToItem(null,0,0,target.width,target.height);
             let left=Math.max(0,r.x),top=Math.max(0,r.y);
@@ -433,14 +364,9 @@ ApplicationWindow {
             if(view.contentY===undefined || view.contentHeight===undefined || view.flicking===undefined)continue;
             const area=shown(view);
             if(area.right<=area.left || area.bottom<=area.top)continue;
-            // A ListView or GridView sizes its content from delegates it has
-            // made so far, so a row is placed with the view's own
-            // positionViewAtIndex(Contain) rather than a raw contentY.
             if(typeof view.positionViewAtIndex==="function" && view.contentItem) {
                 let row=item;
                 while(row && row.parent!==view.contentItem)row=row.parent;
-                // A delegate's required index is exact; indexAt only finds
-                // rows inside the visible area, not those in the cache buffer.
                 const index=!row ? -1 : typeof row.index==="number" && row.index>=0 ? row.index
                                    : view.indexAt(row.x+row.width/2,row.y+row.height/2);
                 if(index>=0)view.positionViewAtIndex(index,ListView.Contain);
@@ -464,34 +390,14 @@ ApplicationWindow {
             }
         }
     }
-    // Once as focus arrives, and again after the focus change has finished:
-    // a row that hands focus on, or a view that lays out late, is only
-    // settled by then.
     Connections { target: window; function onActiveFocusItemChanged(){window.revealFocus(window.activeFocusItem);Qt.callLater(window.revealFocus,window.activeFocusItem);} }
-    // Material 3 navigation motion. Rail destinations fade through; the library
-    // tabs are peers on one line, so they share the X axis in the direction of
-    // travel through them.
     NavigationTransition { id: destinationTransition; objectName: "destinationTransition"; target: contentColumn }
     NavigationTransition { id: tabTransition; objectName: "tabTransition"; target: contentBody }
-    readonly property var libraryOrder: ["favorites","playlists","files","local-albums","local-artists","mixes","history","server"]
-    // Material's compact window class. Below it a rail would be taking room the
-    // content needs, so navigation moves to a bar along the bottom.
+    readonly property var libraryOrder: ["favorites","playlists","youtube","files","local-albums","local-artists","mixes","history","server"]
     readonly property bool compactWindow: !atLeastMedium
-    // Navigation down the leading edge instead of across the top bar, which
-    // is the arrangement the top bar replaced. The rail needs a window wide
-    // enough to sit beside the content; below that the same bar Material puts
-    // against the bottom edge takes over, as it did before.
-    // What a snackbar has to clear at the foot of the window. Material puts it
-    // above whatever is anchored there rather than over it, and what is
-    // anchored there is not the same thing in every view.
     readonly property real bottomChrome: immersive
         ? (immersiveLoader.item ? immersiveLoader.item.bottomChrome : 0)
         : compactMode ? 0 : playbackBar.height + 16
-    // A FAB counts as well. Compose's Scaffold stacks the snackbar on the
-    // FAB's top edge rather than letting it cover the button
-    // (Scaffold.kt: snackbarOffsetFromBottom = snackbarHeight +
-    // fabOffsetFromBottom). The FAB hangs from the foot of the content pane,
-    // so it only moves when the window or the chrome under it does.
     readonly property real snackbarFloor: {
         height; bottomChrome; contentFabHost.height
         if (immersive || !libraryFab.visible || railShowing) return bottomChrome
@@ -500,22 +406,11 @@ ApplicationWindow {
     readonly property bool sidebarNav: app.sidebarNavigation
     readonly property bool railShowing: sidebarNav && !compactWindow
     readonly property bool bottomBarShowing: sidebarNav && compactWindow
-    // Material's supporting pane sits beside the content from the expanded
-    // class up, and drops into a bottom sheet below it. This was 1000, which
-    // is not a breakpoint.
     readonly property bool sheetMode: !atLeastExpanded
     readonly property bool artistPage: app.page==="artist" || app.page==="local-artist" || (app.page==="server" && app.serverRequest.mode==="artist")
     function confirmQueued() { toastPending=false;toastText="Added to queue";toastPending=true; }
-    // Which destination navigation marks. Pressing one marks it at once, while
-    // the page it leads to changes on the transition's own timing. The two were
-    // the same property, so the indicator sat still for the whole of the
-    // outgoing fade and then finished moving long after the page had settled,
-    // which is what made a destination change feel like two separate events.
     property string markedDestination: destination
     onDestinationChanged: markedDestination = destination
-    // Both arrangements offer the same three destinations, so they reach them
-    // through the same function rather than each keeping its own copy of what
-    // arriving somewhere means.
     function goToDestination(key) {
         if(destination===key)return
         markedDestination=key
@@ -529,8 +424,6 @@ ApplicationWindow {
     function applyLibrary(kind) { destination="library";libraryTab=kind;localPlaylist="";side="";app.library(kind); }
     function chooseLibrary(kind) {
         const from=libraryOrder.indexOf(libraryTab), to=libraryOrder.indexOf(kind)
-        // Stepping between library tabs is travel between peers. Reaching the
-        // library from elsewhere is a change of destination, so it fades.
         if(destination!=="library" || from<0 || to<0)destinationTransition.fadeThrough(() => applyLibrary(kind))
         else if(from===to)applyLibrary(kind)
         else tabTransition.sharedAxisX(() => applyLibrary(kind),to>from)
@@ -602,7 +495,6 @@ ApplicationWindow {
         delegate: Shortcut {
             required property int index
             sequence: String(index)
-            // Same reach as Space: never while typing or inside a list.
             enabled: !window.searchFocused && !window.modalOpen && app.duration>0 && (!window.activeFocusItem || window.activeFocusItem===content || window.activeFocusItem===immersiveLoader.item)
             onActivated: {
                 const target=Math.round(app.duration*index/10);
@@ -626,32 +518,20 @@ ApplicationWindow {
                 onTimingRequested: lyricTimingDialog.open() } } }
     PlaybackHud {
         id:playbackHud;anchors.horizontalCenter:parent.horizontalCenter
-        // ImmersivePlayer's compact/regular margins are 16/24dp and its top
-        // action row is 48dp (IconButton.kt:242-249). The row's centre is
-        // empty between the back button and the actions at every width, so
-        // the 48dp pill sits in it and covers neither the cover nor lyrics.
         y:window.immersive?(window.width<600?16:24)+(48-height)/2:window.height-height-128
         z:90
     }
     Drawer {
         id:immersiveQueue;objectName:"immersiveQueueSheet";edge:Qt.RightEdge
-        // NavigationDrawer.kt:853-866 caps the modal container at the token.
-        // Keep the existing narrow-window inset below that cap.
         width:Math.min(360,window.width-32);height:window.height;modal:true;dim:true;focus:true;interactive:false
         padding:24;leftPadding:24;rightPadding:24;topPadding:24;bottomPadding:24;closePolicy:Popup.CloseOnEscape|Popup.CloseOnPressOutside
         background:Rectangle {
-            // NavigationDrawerTokens.kt:63-68,115-116 uses CornerLargeEnd
-            // and surfaceContainerLow. This right-edge drawer mirrors the
-            // exposed corners to the left; the edge corners stay square.
             color:Theme.surfaceLow
             topLeftRadius:Theme.shapeLarge;bottomLeftRadius:Theme.shapeLarge
             topRightRadius:0;bottomRightRadius:0
         }
         Overlay.modal:Rectangle {color:Theme.scrimColor()}
-        // PaneMotion.kt:155-177 uses a spatial spring for entering bounds.
         enter:Transition {NumberAnimation {property:"position";to:1;duration:app.motion?Theme.springFastSpatialMs:0;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springFastSpatial}}
-        // A modal sheet closes the way a modal drawer does, on FastEffects
-        // (NavigationDrawer.kt:355), so it cannot overshoot on its way out.
         exit:Transition {NumberAnimation {objectName:"mainSheetExitMotion";property:"position";to:0;duration:Theme.springFastEffectsMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springFastEffects}}
         onOpened:{if(immersiveQueueLoader.item)immersiveQueueLoader.item.revealCurrent();}
         onClosed:{trackDrag.cancel();if(immersiveLoader.item){immersiveLoader.item.forceActiveFocus(Qt.PopupFocusReason);immersiveLoader.item.wake();}}
@@ -668,13 +548,7 @@ ApplicationWindow {
             Loader {id:immersiveQueueLoader;Layout.fillWidth:true;Layout.fillHeight:true;active:immersiveQueue.visible;sourceComponent:queuePanel}
         }
     }
-    // The cover the window takes its wash from: what is playing, then whatever
-    // the page itself is showing, then a cover Home has borrowed.
     readonly property string windowArtwork: app.current.art || app.cover || window.homeArtwork || ""
-    // Material keeps hero imagery behind the surfaces rather than on them. The
-    // wash sits at the very back of the window and every panel floats over it,
-    // so the colour of what is playing reaches the whole app rather than one
-    // panel of it.
     AmbientBackdrop {
         objectName: "windowBackdrop"
         anchors.fill: parent
@@ -684,12 +558,8 @@ ApplicationWindow {
         dim: 0.80
         corner: 0
     }
-    // How much of the wash the floating surfaces let through. Opaque when there
-    // is no wash, so nothing changes for anyone who has turned it off.
     readonly property bool windowWashed: app.ambientBackdrop && !!window.windowArtwork && !window.compactMode && !window.immersive
     property real washAlpha: windowWashed ? 0.74 : 1
-    // TextFieldImpl.kt:2049-2050 uses SlowEffects for opacity. The panels
-    // close with the same monotonic spring as the ambient wash behind them.
     Behavior on washAlpha { enabled: app.motion; NumberAnimation {
         duration: Theme.springSlowEffectsMs; easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.springSlowEffects
@@ -716,20 +586,12 @@ ApplicationWindow {
             onPinChosen: item => app.open(item)
         }
         ColumnLayout {
-            // The rail supplies the inset on the side it occupies, and the
-            // bottom bar reaches two edges of the window, so the column gives
-            // those up to whichever of them is on screen.
             Layout.fillWidth: true; Layout.fillHeight: true
             Layout.leftMargin: window.railShowing ? 0 : window.compactWindow ? 12 : 16
             Layout.rightMargin: window.bottomBarShowing ? 0 : window.compactWindow ? 12 : 16
             Layout.topMargin: window.compactWindow ? 12 : 16
             Layout.bottomMargin: window.bottomBarShowing ? 0 : window.compactWindow ? 12 : 16
             spacing: 12
-            // Material's small top app bar, serving both arrangements. The
-            // back action leads either way. The top bar arrangement centres
-            // the navigation capsule on the bar and trails the window's own
-            // actions; the sidebar arrangement gives the room to the search
-            // bar and keeps those actions at the foot of the rail.
             Item {
                 id: topBar
                 objectName: "topBar"
@@ -749,8 +611,6 @@ ApplicationWindow {
                         enabled: app.canBack; onClicked: window.navigateBack()
                     }
                 }
-                // Where the search bar sits in the sidebar arrangement, which
-                // keeps it in the window's chrome on every page.
                 Item {
                     id: topBarSearchHost
                     objectName: "topBarSearchHost"
@@ -758,7 +618,6 @@ ApplicationWindow {
                     anchors.left: topBarLeading.right; anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     height: 56
-                    // 360dp to 720dp is the width Material gives a search bar.
                     width: Math.max(0, Math.min(720, parent.width - topBarLeading.width - 12))
                 }
                 Item { id: topBarCentre; anchors.fill: parent; visible: !window.sidebarNav }
@@ -770,9 +629,6 @@ ApplicationWindow {
                     Item { id: topBarSettingsHost; width: 48; height: 48 }
                 }
             }
-            // A compact window cannot centre the capsule between the two sides
-            // and still clear them, so the bar spans the column there, which is
-            // the width Material gives it in the first place.
             Item {
                 id: narrowNavHost
                 objectName: "narrowNavHost"
@@ -782,22 +638,12 @@ ApplicationWindow {
             }
             RowLayout {
                 id: contentRow
-                // PaneScaffoldDirective.kt:48-100 gives expanded windows two
-                // partitions and large windows three. ListDetailPaneScaffold.kt:
-                // 224-253 maps list to Secondary and detail to Primary;
-                // ThreePaneScaffoldValue.kt:62-70 prioritizes the focused
-                // extra pane, so the list folds when it takes the second slot.
                 readonly property bool listDetail: app.listPaneId.length>0 && window.atLeastExpanded && (!window.side || window.atLeastLarge)
-                // Material's supporting pane layout splits the row two thirds
-                // to one; the third is where the panel starts before anyone
-                // drags it somewhere else.
                 readonly property real supportingWidth: Math.max(320,Math.min(480,Math.round(width/3)))
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
                 Rectangle {
                     id: listPane
                     objectName: "listPane"
-                    // PaneScaffoldDirective.kt:346-347 prefers 360dp, 412dp
-                    // from the extra-large 1600dp window class.
                     Layout.preferredWidth: contentRow.listDetail ? (window.width>=1600?412:360) : 0
                     Layout.fillHeight: true
                     visible: Layout.preferredWidth > 1
@@ -823,8 +669,6 @@ ApplicationWindow {
                             ScrollBar.vertical: MScrollBar {}
                             MSmoothWheel { flick: listPaneGrid }
                             delegate: ArtCard {
-                                // A delegate that requires one property requires
-                                // them all: index stops being handed over.
                                 required property var entry
                                 required property int index
                                 objectName: "listPaneCard_"+index
@@ -835,22 +679,12 @@ ApplicationWindow {
                         }
                     }
                 }
-                // PaneScaffoldDirective.kt:58-70 sets 24dp between partitions.
                 Item { Layout.preferredWidth: contentRow.listDetail ? 24 : 0; Layout.fillHeight: true; visible: contentRow.listDetail }
                 Rectangle {
                     id: content
                     objectName: "detailPane"
                     Accessible.role: Accessible.Pane
                     Accessible.name: window.title || "Content"
-                    // The header collapses over the list's first 160px of scroll.
-                    // AppBar.kt:3427-3462 drives a collapsing app bar by scroll
-                    // steps, so a list correcting its own position never moves
-                    // it. Following contentY, a short list's end went wrong: the
-                    // header shrank, the list grew past its content, clamped its
-                    // scroll back, the header regrew and the last row ended cut
-                    // off. A clamp at the end keeps the collapse instead and
-                    // shortens the distance to match, so scrolling back up stays
-                    // continuous; the top restores the full distance.
                     property real collapseDistance: 160
                     property real headerCollapse: 0
                     function followScroll() {
@@ -868,10 +702,7 @@ ApplicationWindow {
                         function onVisibleChanged() { content.followScroll() }
                     }
                     readonly property bool compactHeader: headerCollapse>0.7
-                    // A compact playlist keeps its cover at the existing
-                    // small header size so Play and a track remain in view.
                     property real headerExtent: (app.page==="local" && !window.atLeastMedium ? 76 : (app.albumInfo.summary || app.page==="local")?Math.min(156,window.height*0.19):76)*(1-headerCollapse)+40*headerCollapse
-                    // PaneMotion.kt:150-177 uses DefaultSpatial for pane size.
                     Behavior on headerExtent {enabled:app.motion && !tracks.moving;NumberAnimation {objectName:"mainHeaderExtentMotion";duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}}
                     visible: true
                     Layout.fillWidth: true; Layout.fillHeight: true
@@ -886,15 +717,9 @@ ApplicationWindow {
                     }
                     AmbientBackdrop {
                         objectName: "homeBackdrop"; anchors.fill: parent
-                        // The window wash already carries this cover; repeating
-                        // it inside the panel would only double the scrim.
                         url: app.page==="home" && !window.windowWashed ? window.homeArtwork : ""
                         scrim: Theme.surfaceLow; dim: 0.88; corner: parent.radius
                     }
-                    // Material moves an app bar from the plain surface to a
-                    // container, and lifts it two levels, as soon as content
-                    // scrolls underneath it. Without that the list slides under
-                    // a header that gives no sign it is in front.
                     Rectangle {
                         id: appBar
                         objectName: "appBarSurface"
@@ -904,12 +729,6 @@ ApplicationWindow {
                         color: Theme.container
                         opacity: Math.min(1, content.headerCollapse*4)
                         visible: opacity > 0
-                        // A rounded panel clips its children to its bounds, not
-                        // to its corners, so a shadow left to reach around the
-                        // bar is drawn outside the panel and rings its top
-                        // corners. The bar is flush with the top and both
-                        // sides, so the only part of its shadow that can be
-                        // seen is the part below it, and that is all it draws.
                         Item {
                             objectName: "appBarLift"
                             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.bottom
@@ -924,18 +743,9 @@ ApplicationWindow {
                     ColumnLayout {
                         id: contentColumn
                         objectName: "contentColumn"
-                        // Material moves the arriving view along an axis; a
-                        // transform keeps that off the layout's own geometry.
                         property real shift: 0
                         transform: Translate { x: contentColumn.shift }
-                        // One margin and one rhythm for every tab. The album and
-                        // artist grids used to tighten both, which moved the
-                        // title and the tabs each time one of them came up. A
-                        // grid's first cover starts at its cell's edge, so at
-                        // the shared margin it lines up with the title.
                         anchors.fill: parent; anchors.margins: window.paneMargin
-                        // SearchBar.kt:932-937 gives compact search the room for results.
-                        // SearchBarVerticalPadding at :4174 supplies this 8dp rhythm.
                         spacing: app.page==="server" || (app.page==="search" && window.compactWindow) ? 8 : 16
                         ArtistHero {
                             objectName: "artistHero"
@@ -947,8 +757,6 @@ ApplicationWindow {
                             visible: !window.artistPage && app.page!=="library"
                             Layout.fillWidth: true; spacing: 16
                             readonly property var playlistData: app.page==="local" ? (app.playlists.find(p => p.id===app.libraryId) || ({})) : ({})
-                            // ArtCard.qml uses PlaylistCover for the grid mosaic;
-                            // a playlist detail uses that same component and art.
                             PlaylistCover { objectName:"collectionPlaylistCover"; visible:app.page==="local" && !app.cover; artworks:parent.playlistData.artworks || []; radius:Theme.shapeExtraLarge; Layout.preferredWidth:content.headerExtent; Layout.preferredHeight:content.headerExtent }
                             Artwork { id:collectionArtwork;objectName:"collectionArtwork";opacity:window.albumFlying?0:1;visible: !!app.cover; url: app.cover; Layout.preferredWidth: content.headerExtent; Layout.preferredHeight: content.headerExtent; radius: (app.page==="artist" || app.page==="local-artist") ? width/2 : app.albumInfo.summary?24:12; shape: (app.page==="artist" || app.page==="local-artist") ? "cookie9Sided" : ""; pixels: app.albumInfo.summary?384:180
                                 AbstractButton {anchors.fill:parent;objectName:"inspectCollectionArtwork";Accessible.name:"View artwork";focusPolicy:Qt.StrongFocus;onClicked:artworkViewer.inspect(app.cover)
@@ -957,7 +765,6 @@ ApplicationWindow {
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 6
-                                // The slot the search bar fills on its own page.
                                 Item {
                                     id: pageSearchHost
                                     objectName: "pageSearchHost"
@@ -966,14 +773,12 @@ ApplicationWindow {
                                     Layout.minimumWidth: 0; Layout.maximumWidth: 720
                                     Layout.preferredHeight: visible ? 56 : 0
                                 }
-                            SungText {heading: true; visible: !pageSearchHost.visible && !(app.page==="server" && !app.collectionItem.id); text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse; // PaneMotion.kt:155-177 uses DefaultSpatial for changing bounds.
+                            SungText {heading: true; visible: !pageSearchHost.visible && !(app.page==="server" && !app.collectionItem.id); text: app.title; objectName: "collectionHeaderTitle"; emphasized: true; scaled: true; font.pixelSize: app.page==="home"?Theme.displaySmall:Theme.headlineMedium-(Theme.headlineMedium-Theme.titleLarge)*content.headerCollapse;
                                 Behavior on font.pixelSize { id:collectionTitleSizeBehavior; NumberAnimation { objectName:"collectionTitleSizeMotion"; duration: app.motion?Theme.springSpatialMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial } } Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2 }
                                 SungText { objectName: "albumArtist"; visible: !!app.albumInfo.artist;opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true; text: app.albumInfo.artist || ""; font.pixelSize: Theme.bodyLarge; color: Theme.muted; maximumLineCount: 2; wrapMode: Text.Wrap }
                                 SungText { objectName: "albumSummary"; visible: !!app.albumInfo.summary || app.page==="local";opacity:1-content.headerCollapse;Layout.maximumHeight:implicitHeight*(1-content.headerCollapse);clip:true; Layout.fillWidth: true
                                     text: {
                                         if(app.page!=="local")return app.albumInfo.summary || ""
-                                        // Entries exposes get(), not its C++ rows field. A
-                                        // playlist heading counts the full source, even filtered.
                                         app.playlists
                                         let seconds=0
                                         for(let i=0;i<app.results.count;++i)seconds+=Number(app.results.get(i).seconds)||0
@@ -981,15 +786,8 @@ ApplicationWindow {
                                     }
                                     font.pixelSize: Theme.appBarSubtitle.medium; color: Theme.muted; wrapMode: Text.Wrap }
                             }
-                            // The app bar's own actions. Material measures them
-                            // against the room the title leaves and folds the
-                            // rest into a menu rather than dropping any.
                             MAppBarRow {
                                 objectName: "collectionActions"
-                                // The actions take the width they need and the
-                                // title gives way, which is the order Material
-                                // puts them in. Folding is what happens when
-                                // even that cannot be met.
                                 Layout.preferredWidth: implicitWidth
                                 Layout.preferredHeight: 48
                                 Layout.alignment: Qt.AlignVCenter
@@ -1012,9 +810,6 @@ ApplicationWindow {
                         Flickable {
                             objectName: "searchFilters"
                             visible: app.page==="search"; Layout.fillWidth: true
-                            // FilterChipTokens.ContainerHeight is 32dp, but MChip
-                            // gives it a 48dp selection target with room for the
-                            // outer focus ring. Clip at the target's measured edge.
                             Layout.preferredHeight: filterRow.implicitHeight
                             contentWidth: filterRow.implicitWidth; contentHeight: height
                             clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -1042,8 +837,6 @@ ApplicationWindow {
                         }
                         LibraryTabs {
                             objectName: "libraryTabs"
-                            // ListDetailPaneScaffold.kt:224-253 gives a detail
-                            // its own pane role; tabs select root collections.
                             visible: window.destination==="library" && (app.page==="library" || (app.page==="server" && !app.collectionItem.id)); Layout.fillWidth: true
                             currentKey: window.libraryTab
                             dotKey: app.importingLocal ? "files" : ""
@@ -1080,11 +873,6 @@ ApplicationWindow {
                             }
                         }
                         RowLayout {
-                            // An artist's hero owns these actions while it is
-                            // open; the row takes them back as it collapses, so
-                            // exactly one Play is ever on screen.
-                            // SearchBar.kt:932-937 favours results on compact screens.
-                            // Each song row still opens and plays directly.
                             visible: !(app.page==="search" && window.compactWindow) && ((tracks.selection.count===0 && app.results.count>0 && !window.feedShowing && !(window.destination==="library" && window.libraryTab==="playlists" && !window.localPlaylist) && !!(app.results.get(0).videoId || app.results.get(0).localPath || app.results.get(0).serverSong) && (!window.artistPage || content.compactHeader)) || (app.page==="library" && app.libraryId==="files"))
                             Layout.fillWidth: true; spacing: 12
                             MSplitButton {
@@ -1099,10 +887,6 @@ ApplicationWindow {
                                     MMenuItem { objectName: "collectionPlayNext"; symbol: "next"; text: "Play next"; enabled: app.collection.count>0; onTriggered: app.enqueueItems(app.collection.rows(),true) }
                                 }
                             }
-                            // Material's input chip: a filter the reader typed
-                            // stands on its own and carries the means to take
-                            // it back out, rather than living only inside a row
-                            // that can be folded away with it still applied.
                             MChip {
                                 objectName: "collectionFilterChip"
                                 variant: "input"
@@ -1116,14 +900,7 @@ ApplicationWindow {
                             }
                             Item { Layout.fillWidth: true }
                             MButton { objectName: "collectionToolsButton"; symbol: "filter"; tip: "Find and sort songs"; selected: window.collectionTools || !!app.collection.query || app.collection.sortKey!=="original"; onClicked: {window.collectionTools=!window.collectionTools;if(window.collectionTools)Qt.callLater(()=>collectionSearch.forceActiveFocus());} }
-                            // A playlist's header already counts its songs, so the
-                            // count here returns only once that header has folded away
-                            // or a filter makes it a different number.
                             SungText { objectName:"collectionTrackCount"; visible: (!app.albumInfo.summary && app.page!=="local") || content.compactHeader || !!app.collection.query; text: app.collection.query ? app.collection.count+" / "+app.results.count : window.countText(app.results.count); color: Theme.muted; font.pixelSize: Theme.bodySmall }
-                            // Qt Quick Layouts' fillWidth shrinks this row down to
-                            // MAppBarRow's one-button minimum after the spacer yields.
-                            // AppBarDsl.kt:312-346 keeps overflow reachable; Play,
-                            // the tools button and count retain their fixed widths.
                             MAppBarRow { objectName:"collectionFolderActions"; visible:app.page==="library" && app.libraryId==="files"; Layout.fillWidth:true; Layout.preferredWidth:Math.min(implicitWidth,parent.width); Layout.preferredHeight:48
                                 actions:[
                                     {key:"folders",name:"musicFoldersButton",symbol:"folder",text:"Folders",label:"Manage music folders",visible:true,trigger:function(){musicFoldersDialog.open()}},
@@ -1147,9 +924,6 @@ ApplicationWindow {
                                 Accessible.name: "Find songs in this list"
                             }
                             MButton { symbol: "close"; tip: "Clear list filter"; visible: !!app.collection.query; onClicked: app.collection.query="" }
-                            // What a list is sorted by is a value, not an
-                            // action, so Material draws it as a field that
-                            // opens its options rather than as a button.
                             MExposedDropdown {
                                 id: collectionSort
                                 objectName: "collectionSortControl"
@@ -1166,9 +940,6 @@ ApplicationWindow {
                                 onChosen: key => app.collection.sortKey = key
                             }
                         }
-                        // A docked toolbar is docked: it runs the width of the
-                        // surface it belongs to rather than sitting inside its
-                        // margins with square corners.
                         SelectionBar {
                             Layout.fillWidth: true
                             Layout.leftMargin: -contentColumn.anchors.margins
@@ -1179,9 +950,6 @@ ApplicationWindow {
                         Item {
                             id: contentBody
                             objectName: "contentBody"
-                            // Material names pull to refresh as the interaction
-                            // its loading indicator is for. The gesture acts on
-                            // whichever list is on screen.
                             MPullToRefresh {
                                 objectName: "contentRefresh"
                                 target: shelves.visible ? shelves : tracks.visible ? tracks : localGroups.visible ? localGroups : null
@@ -1199,11 +967,6 @@ ApplicationWindow {
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                                 anchors.margins: 8
-                                // The button asks to sit above the content, but
-                                // its own z counts among this slot's children,
-                                // not the slot's siblings. Without this the
-                                // lists declared below it take the presses,
-                                // and the button is visible but dead.
                                 z: libraryFab.z
                                 width: window.railShowing ? 0 : libraryFab.width
                                 height: window.railShowing ? 0 : libraryFab.height
@@ -1211,10 +974,6 @@ ApplicationWindow {
                             MFabMenu {
                                 id: libraryFab
                                 objectName: "libraryFab"
-                                // Material puts the surface's primary action at
-                                // the head of the rail where there is a rail,
-                                // and on the surface it acts on where there is
-                                // not. Either way a slot reserves its room.
                                 parent: window.railShowing ? navigationRail.fabSlot : contentFabHost
                                 extended: window.railShowing && navigationRail.expanded
                                 downward: window.railShowing
@@ -1237,8 +996,6 @@ ApplicationWindow {
                             Column {
                                 objectName: "serverEmptyState"; anchors.centerIn: parent; spacing: 16
                                 visible: window.serverDisconnected
-                                // The empty TrackList is a later full-page sibling.
-                                // Keep this action above its transparent hit area.
                                 z: 1
                                 SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "Connect your music library"; font.pixelSize: Theme.titleLarge }
                                 MButton { objectName: "serverEmptyConnect"; anchors.horizontalCenter: parent.horizontalCenter; text: "Connect server"; filled: true; onClicked: serverConnection.open() }
@@ -1249,8 +1006,6 @@ ApplicationWindow {
                             }
                             CatalogSkeleton {
                                 anchors.fill: parent
-                                // contentBody starts below the header. Empty rows and
-                                // shelves leave this pane for their placeholders.
                                 loading: app.busy && app.results.count===0 && window.homeSections.length===0
                                 cards: app.page==="home" || app.page==="artist"
                             }
@@ -1264,7 +1019,6 @@ ApplicationWindow {
                                 delegate: ColumnLayout {
                                     required property var modelData
                                     width: shelves.width; height: implicitHeight; spacing: 12
-                                    // Hidden while pooled: a culled delegate still takes Tab (TrackRow.qml).
                                     property bool pooled: false
                                     visible: !pooled
                                     ListView.onPooled: pooled=true
@@ -1279,11 +1033,6 @@ ApplicationWindow {
                                         id: shelf
                                         Layout.fillWidth: true; Layout.preferredHeight: cellWidth+68
                                         Behavior on cellWidth {enabled:app.motion && visible;NumberAnimation {duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}}
-                                        // A cover taller than the shelf list could never be
-                                        // scrolled wholly into view, and a short window
-                                        // (480x620) left keyboard focus on a clipped card.
-                                        // It stays within the list's height, down to the
-                                        // compact density's 112.
                                         cellWidth: Math.min(Math.max(112,shelves.height-8),Math.max(app.viewCompactDensity?112:142,Math.min(app.viewCompactDensity?148:window.feedCardWidth,(width-40)/(app.viewCompactDensity?4.35:3.35))))
                                         model: modelData.items
                                         openHandler: window.openCollection
@@ -1296,7 +1045,6 @@ ApplicationWindow {
                                 visible: app.page==="library" && app.viewMode==="grid" && (app.libraryId==="local-albums" || app.libraryId==="local-artists")
                                 model: visible ? app.collection : null
                                 cellWidth: width/Math.max(2,Math.floor(width/Theme.gridCell));
-                                // PaneMotion.kt:150-177 uses DefaultSpatial for pane width.
                                 Behavior on cellWidth {id:localGroupsWidthBehavior;enabled:app.motion && localGroups.visible;NumberAnimation {objectName:"localGroupsWidthMotion";duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}}
                                 cellHeight: coverExtent+64
                                 readonly property real coverExtent:Math.min(cellWidth-16,Math.max(96,height-64))
@@ -1324,19 +1072,11 @@ ApplicationWindow {
                                 }
                                 Column {
                                     objectName: "collectionEmptyState"; anchors.centerIn: parent; width: Math.min(parent.width,320)
-                                    // Material's 4dp spacing step lets the 48dp button and
-                                    // the body line fit the compact Local files viewport.
                                     spacing: window.compactWindow && app.page==="library" && window.libraryTab==="files"
                                         ? Theme.spaceSmall : Theme.spaceLarge
                                     visible: app.collection.count===0 && !app.busy && !window.serverDisconnected
-                                    // At compact Local files widths the toolbar and player
-                                    // leave room for the message and action, but not the icon.
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; visible: !(window.compactWindow && app.page==="library" && window.libraryTab==="files"); name: app.error?"refresh":app.collection.query || app.page==="search"?"search":"library"; size: 36; ink: Theme.muted }
-                                    // Empty playlist guidance names the exact song-menu action;
-                                    // the only button below takes the reader to songs.
-                                    // Material BodyMedium's 20dp line replaces BodyLarge's
-                                    // 24dp line only where Local files has a compact toolbar.
-                                    SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
+                                    SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab==="youtube"?"No playlists in your account":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
                                     MButton {
                                         objectName: "emptyStateAction"; anchors.horizontalCenter: parent.horizontalCenter; tonal: true
                                         text: app.collection.query?"Clear filters":app.error && app.canRetry?"Retry":window.libraryTab==="files" && app.page==="library"?"Add music":app.page==="local"?"Find songs":"Search music"
@@ -1349,7 +1089,6 @@ ApplicationWindow {
                                 bottomMargin: libraryFab.visible ? libraryFab.height+24 : 0
                                 visible:window.destination==="library"&&window.libraryTab==="playlists"&&!window.localPlaylist&&app.viewMode==="grid"
                                 model:visible?app.playlists:[];cellWidth:width/Math.max(2,Math.floor(width/Theme.gridCell));
-                                // PaneMotion.kt:150-177 uses DefaultSpatial for pane width.
                                 Behavior on cellWidth {id:playlistGridWidthBehavior;enabled:app.motion && playlistGrid.visible;NumberAnimation {objectName:"playlistGridWidthMotion";duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}}
                                 cellHeight:cellWidth+56
                                 ScrollBar.vertical:MScrollBar {}
@@ -1363,8 +1102,6 @@ ApplicationWindow {
                                     anchors.centerIn:parent;spacing:Theme.spaceLarge;visible:playlistGrid.count===0
                                     Icon {anchors.horizontalCenter:parent.horizontalCenter;name:"library";size:36;ink:Theme.muted}
                                     SungText {anchors.horizontalCenter:parent.horizontalCenter;text:"No playlists yet";color:Theme.muted;font.pixelSize:Theme.bodyLarge}
-                                    // ButtonSmallTokens.ContainerHeight:24 supplies the 40dp
-                                    // filled shape through MButton, as in the list empty state.
                                     MButton {objectName:"emptyPlaylistGridAction";anchors.horizontalCenter:parent.horizontalCenter;text:"New playlist";symbol:"plus";filled:true;onClicked:{window.playlistAction="create";playlistName.clear();playlistDialog.open();}}
                                 }
                             }
@@ -1400,9 +1137,6 @@ ApplicationWindow {
                 }
                 Item {
                     id: panelGrip; objectName: "panelResizeHandle"
-                    // ThreePaneScaffold.kt:545-562 centres the drag handle in
-                    // the spacer. PaneExpansionDraggableModifier.kt:45-68
-                    // makes that handle a horizontal drag target.
                     visible: !!window.side && !window.sheetMode
                     Layout.preferredWidth: 24; Layout.fillHeight: true
                     activeFocusOnTab: true; Accessible.role: Accessible.Grip; Accessible.name: "Resize side panel"
@@ -1419,7 +1153,6 @@ ApplicationWindow {
                         property real startX; property real startWidth
                         onPressed: mouse => {startX=mapToItem(window.contentItem,mouse.x,mouse.y).x;startWidth=sidePanel.width;}
                         onPositionChanged: mouse => {if(pressed)geometry.panelWidth=Math.max(320,Math.min(window.width-560,startWidth+startX-mapToItem(window.contentItem,mouse.x,mouse.y).x));}
-                        // Back to the canonical third.
                         onDoubleClicked: geometry.panelWidth=0
                     }
                 }
@@ -1441,17 +1174,12 @@ ApplicationWindow {
                         opacity: window.searchViewOpen ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.fastEffectsCurve } }
                     }
-                    // PaneMotion.kt:155-177 moves pane bounds on 0.8/380,
-                    // exposed by Theme as DefaultSpatial.
                     Behavior on revealWidth { id:sideRevealBehavior; enabled: !gripMouse.pressed; NumberAnimation { objectName:"sideRevealMotion"; duration: app.motion?Theme.springSpatialMs:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springSpatial } }
                     AmbientBackdrop {
                         objectName: "nowBackdrop"; anchors.fill: parent
                         url: window.side==="now" ? (app.current.art || "") : ""
                         scrim: Theme.surfaceLow; dim: 0.86; corner: parent.radius
                     }
-                    // The panel's contents live once and move between here and
-                    // the bottom sheet, so a narrow window changes where the
-                    // pane is, not what it is.
                     Item { id: sidePanelHost; anchors.fill: parent; anchors.margins: Theme.sideSheetPadding }
                 }
             }
@@ -1461,25 +1189,13 @@ ApplicationWindow {
                 Accessible.role: Accessible.Pane
                 Accessible.name: "Playback"
                 Layout.fillWidth: true; Layout.preferredHeight: playerLayout.twoRow ? 136 : 112; color: window.washed(Theme.container); radius: Theme.shapeExtraLarge
-                // SmallIconButtonTokens gives each icon 40dp, and
-                // AppBarDsl.kt:312-346 reserves overflow room before measuring
-                // actions. Equal side slots centre transport. A 604dp inner
-                // bar fits two 180dp sides, a 212dp centre and two 16dp gaps.
-                // Below that (668dp with the shell's 16dp outer margins),
-                // the compact row keeps the 100dp title and puts seeking below.
                 Item {
                     id: playerLayout
                     objectName: "playerLayout"
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     readonly property bool twoRow: width < 604
                     readonly property bool showQueue: !window.compactWindow
-                    // This bar gives the title 160dp, enough for roughly 18
-                    // title-style characters. Below that, an inline secondary
-                    // action is worth less than the name of the playing song.
                     readonly property real preferredTitleWidth: 160
-                    // AppBarDsl.kt:312-346 reserves an overflow action before
-                    // measuring the others. Keep the 120dp seek minimum and
-                    // fold the least-used actions until both measured sides fit.
                     function needRight(like, output, lyrics, volume) {
                         const overflow = window.width < 980 || !like || !output || !lyrics || !volume || !showQueue
                         const widths = []
@@ -1491,8 +1207,6 @@ ApplicationWindow {
                         return widths.reduce((sum, value) => sum + value, 0) + Math.max(0, widths.length-1)*playerRightRow.spacing
                     }
                     function fits(like, output, lyrics, volume) {
-                        // RowLayout gives the cover its explicit preferred width.
-                        // Its implicit width is 8dp smaller than that footprint.
                         const left = nowButton.Layout.preferredWidth + playerLeftRow.spacing + preferredTitleWidth
                                    + (like ? playerLeftRow.spacing + likeButton.implicitWidth : 0)
                         return width >= 212 + 32 + 2*Math.max(left, needRight(like, output, lyrics, volume))
@@ -1501,16 +1215,11 @@ ApplicationWindow {
                     readonly property bool showOutput: !twoRow && (showLike || fits(false, true, true, true))
                     readonly property bool showLyrics: !twoRow && (showOutput || fits(false, false, true, true))
                     readonly property bool showVolume: !twoRow && (showLyrics || fits(false, false, false, true))
-                    // Once every foldable action is in overflow, the title may
-                    // use its existing 100dp minimum to keep seeking usable.
                     readonly property real leftNeed: nowButton.Layout.preferredWidth + playerLeftRow.spacing
                                                      + (showLike || showOutput || showLyrics || showVolume ? preferredTitleWidth : nowDetails.Layout.minimumWidth)
                                                      + (showLike ? playerLeftRow.spacing + likeButton.implicitWidth : 0)
                     readonly property real rightNeed: needRight(showLike, showOutput, showLyrics, showVolume)
                     readonly property real sideNeed: Math.max(leftNeed,rightNeed)
-                    // Time labels and gaps use 92dp, so a 212dp centre leaves
-                    // the chosen 120dp seek minimum. The side slots hold the
-                    // wider group; the centre gets the rest, up to 960dp.
                     readonly property real transportWidth: twoRow ? 164 : Math.min(960,Math.max(212,width-2*sideNeed-32))
                     readonly property real sideWidth: (width-transportWidth-32)/2
                     readonly property real rightWidth: twoRow ? (showQueue ? 104 : 48) : sideWidth
@@ -1544,18 +1253,6 @@ ApplicationWindow {
                             anchors.centerIn: parent; spacing: 6
                             MButton { objectName: "playerShuffle"; symbol: "shuffle"; tip: "Shuffle"; toggle: true; selected: app.shuffle; onClicked: app.shuffle=!app.shuffle; visible: window.width>=980 }
                             MButton { symbol: "previous"; tip: "Previous · Ctrl+←"; enabled: app.queue.count>0; onClicked: app.previous() }
-                            // Material's shape principles: a morph can say that
-                            // something changed "in the environment, like sound",
-                            // and abstract shapes are for sparing use, so this is
-                            // the one. Play is Sung's square at rest and its
-                            // nine-sided cookie while the song plays, and the
-                            // scallops deepen with the measured low band, the one
-                            // the playing indicator and backdrop already follow.
-                            // The pulse follows the audio on the fast spatial
-                            // spring, so it moves like the rest of the window.
-                            // A full band takes the valleys nine tenths deeper,
-                            // from 80% of the radius to 62%, which reads as a
-                            // beat at 56dp without pinching the glyph inside.
                             MButton {
                                 objectName: "playButton"; morphPlayback:true; symbol: app.playing||app.resolving?"pause":"play"; tip: app.playing||app.resolving?"Pause · Space":"Play · Space"
                                 filled: true; size: "medium"; enabled: app.queue.count>0; onClicked: app.toggle(); busy: app.buffering
@@ -1568,8 +1265,6 @@ ApplicationWindow {
                             MButton { symbol: app.repeat===2?"repeat_one":"repeat"; tip: app.repeat===0?"Repeat off":app.repeat===1?"Repeat queue":"Repeat song"; toggle: true; selected: app.repeat>0; onClicked: app.repeat=(app.repeat+1)%3; visible: window.width>=980 }
                         }
                     }
-                    // Below 604dp of inner width, seeking gets a full row.
-                    // The three-slot bar retains at least 120dp of track.
                     RowLayout {
                         id: playerSeekRow
                         objectName: "playerSeekRow"
@@ -1588,9 +1283,6 @@ ApplicationWindow {
                         y: playerLayout.twoRow ? 20 : (parent.height-48)/2
                         width: playerLayout.rightWidth; height: 48
                         RowLayout {
-                            // DockedToolbarTokens.ContainerMinSpacing and
-                            // ContainerMaxSpacing allow 4 to 32dp. Keep this
-                            // bar's existing 16dp gap between trailing controls.
                             id: playerRightRow; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 16
                             MButton { id: lyricsButton; symbol: "lyrics"; tip: "Lyrics · Ctrl+Y"; toggle: true; selected: window.side==="lyrics"; enabled: app.currentIndex>=0; visible: playerLayout.showLyrics; onClicked: window.activateSide("lyrics") }
                             MButton {
@@ -1604,8 +1296,6 @@ ApplicationWindow {
                                     x: parent.width/2+12-inset; y: (parent.height-24)/2-height+lift
                                 }
                             }
-                            // AppBarDsl.kt:312-346 keeps the overflow action
-                            // reachable after inline actions leave the row.
                             MAppBarRow {
                                 id: playerOverflow; objectName: "playerOverflow"
                                 Layout.preferredWidth: playerLayout.twoRow ? itemWidth : Math.min(implicitWidth, Math.max(itemWidth, playerLayout.rightWidth-playerLayout.rightNeed+itemWidth))
@@ -1630,17 +1320,12 @@ ApplicationWindow {
                                      visible:!playerLayout.showVolume, trigger:function(){volumeControl.openFrom(playerOverflow)}}
                                 ]
                             }
-                            // Material Symbols Rounded speaker names audio routing
-                            // at the same optical size as the adjacent icon buttons.
                             MButton {id:outputButton;objectName:"playerOutputButton";symbol:"speaker";tip:"Audio output · "+app.audioDeviceName;selected:outputPicker.visible;visible:playerLayout.showOutput;onClicked:outputPicker.showAt(outputButton)}
                             VolumeControl {id:volumeControl;showSlider:window.width>=1160;visible:playerLayout.showVolume}
                         }
                     }
                 }
             }
-            // Material puts the bar against the bottom edge, which is where
-            // the sidebar arrangement keeps it on a window too narrow for the
-            // rail. The top bar arrangement has no use for this slot.
             Item {
                 id: bottomNavHost
                 objectName: "bottomNavHost"
@@ -1653,30 +1338,17 @@ ApplicationWindow {
         }
         }
     }
-    // Material's search bar. The top bar arrangement puts it on the page it
-    // belongs to: Search is one of the three destinations, so a bar that is
-    // always in the chrome is a second door into the same room and says
-    // nothing on the two pages that are not it. The sidebar arrangement keeps
-    // it in the top bar on every page, which is what it did before. One bar
-    // either way, moved between the two slots.
     Rectangle {
         id: searchBox; objectName: "searchBar"; z: 20
         readonly property bool onItsPage: app.page==="search" || (app.page==="server" && !window.serverDisconnected)
         parent: window.sidebarNav ? topBarSearchHost : pageSearchHost
         anchors.fill: parent
         visible: window.sidebarNav || onItsPage
-        // Material's search bar sits on surfaceContainerHigh whether
-        // or not it holds focus; the focus ring does the rest.
         color: Theme.high; radius: Theme.shapeExtraLarge
         border.width: searchField.activeFocus?Theme.focusRingWidth:0; border.color: Theme.focusRing
         Behavior on color { ColorAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.fastEffectsCurve } }
-        // SearchBarDefaults.ShadowElevation in SearchBar.kt:2000 is Level0,
-        // overriding SearchBarTokens.ContainerElevation's generated Level3.
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 8; spacing: 12
-            // The leading icon says what the bar is for, so it is
-            // drawn in the surface ink; the trailing clear button
-            // is an action on it and stays in the variant.
             Icon { name: "search"; ink: Theme.text }
             TextField {
                 font.family: Theme.fontFamily; id: searchField; objectName: "searchField"; Layout.fillWidth: true; Layout.fillHeight: true
@@ -1690,8 +1362,6 @@ ApplicationWindow {
                 function updateSuggestions() {
                     highlighted=-1;
                     if(app.page==="server"){suggestions=[];return;}
-                    // Material's search view groups what it offers under
-                    // category labels rather than running it together.
                     suggestions=text.trim()
                         ? app.localMatches(text).map(m=>Object.assign({},m,{group:m.kind==="local"?"Playlists":"Songs"}))
                         : app.recentSearches.map(q=>({title:q,recent:true,group:"Recent"}));
@@ -1723,14 +1393,8 @@ ApplicationWindow {
         }
         Popup {
             id: searchSuggestions; objectName: "searchSuggestions"; parent: searchBox
-            // SearchBar.kt:932-937 recommends a full-screen search on phones.
-            // This desktop field stays in place, so the suggestion view uses
-            // only the space below it and keeps keyboard focus in that field.
             readonly property bool compactView: window.compactWindow
             y: searchBox.height+6; width: searchBox.width
-            // SearchBarVerticalPadding in SearchBar.kt:4174 leaves 8dp at
-            // the bottom. Reading each ancestor's y keeps this binding live
-            // when a layout moves the bar after a width-only resize.
             readonly property real roomBelow: {
                 let top=y
                 for(let item=searchBox;item && item!==window.contentItem;item=item.parent)top+=item.y
@@ -1743,8 +1407,6 @@ ApplicationWindow {
             exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: app.motion?Theme.fast:0; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.fastEffectsCurve } }
             onClosed: searchField.dismissed=true
             background: Rectangle {
-                // Material's docked search view is the extra large
-                // corner, not the step below it.
                 radius: Theme.shapeExtraLarge; color: Theme.high; border.width: 1; border.color: Theme.outlineVariant
                 MElevation { anchors.fill: parent; radius: parent.radius; level: 3 }
             }
@@ -1755,12 +1417,7 @@ ApplicationWindow {
                     id: suggestionRow
                     readonly property bool highlighted: index===searchField.highlighted
                     required property var modelData; required property int index
-                    // The first row of a category carries its label.
                     readonly property bool opensGroup: !!modelData.group && (index===0 || searchField.suggestions[index-1].group!==modelData.group)
-                    // Each suggestion is a Material list item (ListItem.kt,
-                    // ListTokens): 56dp on one line and 72dp on two, with the
-                    // 16dp ItemLeadingSpace, a 40dp leading element and 16dp
-                    // to the text (LeadingContentEndPadding).
                     readonly property int rowHeight: modelData.origin ? 72 : 56
                     width: suggestionList.width; height: rowHeight+(opensGroup?28:0)
                     SungText {
@@ -1795,9 +1452,6 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        // Material gives every row in the view a leading
-                        // element: the cover where there is one, and the
-                        // icon for what the row is where there is not.
                         Item {
                             objectName: "suggestionLeading_"+index
                             x: 16; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40
@@ -1815,9 +1469,6 @@ ApplicationWindow {
         }
     }
 
-    // The sidebar arrangement's modal drawer, for a window too narrow to hold
-    // the rail beside the content. It carries what the rail carries, which is
-    // the only way to reach the pins and the window's actions at that size.
     MNavigationDrawer {
         id: navigationDrawer; objectName: "navigationDrawer"
         parent: window.contentItem
@@ -1857,11 +1508,6 @@ ApplicationWindow {
             MButton { objectName: "drawerSettings"; symbol: "settings"; text: "Settings"; leftAligned: true; Layout.fillWidth: true; onClicked: { navigationDrawer.close(); settingsDialog.open() } }
         }
     }
-    // One navigation bar for every window size and both arrangements. The top
-    // bar arrangement centres it as a capsule while there is room and spans it
-    // across the column once there is not; the sidebar arrangement uses it
-    // only on a window too narrow for the rail, against the bottom edge where
-    // Material places it.
     MNavigationBar {
         objectName: "navigationBar"
         parent: window.bottomBarShowing ? bottomNavHost
@@ -1873,15 +1519,10 @@ ApplicationWindow {
         width: hugsContent ? implicitWidth : parent.width
         height: implicitHeight
         destinations: [{key:"home",icon:"home",label:"Home"},{key:"search",icon:"search",label:"Search"},{key:"library",icon:"library",label:"Library"}]
-        // Importing is pending work inside the library, so the destination
-        // says so while it runs.
         badgedKeys: app.importingLocal ? ["library"] : []
         current: window.markedDestination
         onChosen: key => window.goToDestination(key)
     }
-    // The window's two actions. They trail the top bar in one arrangement and
-    // sit at the foot of the rail in the other, so there is one of each in the
-    // window rather than a pair per arrangement.
     MButton {
         objectName: "miniPlayerButton"; symbol: "mini"; tip: "Mini player · Ctrl+M"
         parent: window.railShowing ? navigationRail.miniHost : topBarMiniHost
@@ -1901,8 +1542,6 @@ ApplicationWindow {
     Component {
         id: queuePanel
         ColumnLayout {
-            // Tab into a row or its action is kept in view by the window's
-            // revealFocus, as in every other scroller.
             function revealCurrent() {
                 window.revealPending=false;
                 queueList.currentIndex=app.currentIndex;
@@ -1915,15 +1554,12 @@ ApplicationWindow {
                 property int targetIndex: -1
                 onTriggered: {
                     if(targetIndex!==app.currentIndex || window.side!=="queue" && !immersiveQueue.visible)return;
-                    // Center using actual row geometry once section headers have been laid out.
                     queueList.forceLayout();queueList.positionViewAtIndex(targetIndex,ListView.Center);queueList.forceLayout();
                     const row=queueList.itemAtIndex(targetIndex);
                     if(row)queueList.contentY=Math.max(queueList.originY,Math.min(queueList.originY+Math.max(0,queueList.contentHeight-queueList.height),row.y-(queueList.height-row.height)/2));
                 }
             }
             spacing: 8
-            // Material puts a choice between two views of the same place on a
-            // segmented button rather than a second destination.
             MSegmentedControl {
                 objectName: "queueTabs"
                 Layout.fillWidth: true
@@ -2005,20 +1641,14 @@ ApplicationWindow {
         }
     }
 
-    // What the rail holds when there is room for a rail. On a compact window
-    // the rail stands down, and without this its destinations, pins, mini
-    // player and settings would have no way in at all.
     ColumnLayout {
         id: panelBody
         objectName: "sidePanelBody"
         parent: window.sheetMode ? sheetHost : sidePanelHost
         anchors.fill: parent
-        // Material sets a side sheet's headline apart from what it holds by
-        // this much, and no more.
         spacing: Theme.sideSheetTopSpacing
         RowLayout {
             Layout.fillWidth: true
-            // The segments name their own views; the pane keeps one Queue name.
             SungText {heading: true; objectName: "sidePanelTitle"; text: window.side==="queue"?"Queue":window.side==="lyrics"?"Lyrics":"Now playing"; font.pixelSize: Theme.titleLarge; emphasized: true; Layout.fillWidth: true }
             MButton { objectName: "revealPlayingButton"; text: "Playing"; tip: "Show playing song · Ctrl+J"; visible: window.side==="queue" && window.queueTab==="next"; enabled: app.currentIndex>=0; onClicked: window.revealPlaying() }
             MButton { objectName: "lyricSearchButton"; symbol: "search"; tip: "Find in lyrics"; visible: window.side==="lyrics"; enabled: !!app.lyrics; onClicked: {if(sideLoader.item)sideLoader.item.openSearch();} }
@@ -2037,8 +1667,6 @@ ApplicationWindow {
     MBottomSheet {
         id: panelSheet; objectName: "panelSheet"
         parent: window.contentItem
-        // At this width the sheet is most of the window, so it takes the
-        // screen over rather than sitting alongside what it covers.
         modal: true
         open: window.sheetMode && !!window.side && !window.immersive && !window.compactMode
         onClosed: window.side=""
@@ -2111,7 +1739,6 @@ ApplicationWindow {
                 ScrollBar.vertical: MScrollBar {}
                 delegate: RowLayout {
                     required property string modelData; width: ListView.view.width; height: 64; spacing: 8
-                    // Hidden while pooled: a culled delegate still takes Tab (TrackRow.qml).
                     property bool pooled: false
                     visible: !pooled
                     ListView.onPooled: pooled=true
@@ -2196,7 +1823,6 @@ ApplicationWindow {
                     ScrollBar.vertical: MScrollBar {}
                     delegate: RowLayout {
                         required property var modelData; width: ListView.view.width; height: 76; spacing: 12
-                        // Hidden while pooled: a culled delegate still takes Tab (TrackRow.qml).
                         property bool pooled: false
                         visible: !pooled
                         ListView.onPooled: pooled=true
@@ -2247,9 +1873,6 @@ ApplicationWindow {
         }
     }
     MDialog {
-        // A prompt that cannot be undone takes Material's dialog icon, which
-        // centres the headline under it so the question is read before it is
-        // answered.
         id: deletePlaylistDialog; objectName: "deletePlaylistDialog"; anchors.centerIn: parent; width: 380; modal: true; symbol: "trash"; title: "Delete playlist?"; standardButtons: Dialog.Yes | Dialog.No; onOpened: {standardButton(Dialog.Yes).text="Delete";standardButton(Dialog.No).text="Cancel";}
         palette.windowText: Theme.text; palette.buttonText: Theme.text
         onAccepted: {app.deletePlaylist(window.editPlaylistId);window.localPlaylist="";}
@@ -2279,6 +1902,7 @@ ApplicationWindow {
         }
     }
     ServerConnection { id: serverConnection }
+    YoutubeSignIn { id: youtubeSignIn }
     MDialog {
         id: settingsDialog; objectName: "settingsDialog"; width: fitPanes(880); height: fitHeight(740); modal: true; title: "Settings"
         padding: 24
@@ -2312,14 +1936,11 @@ ApplicationWindow {
         }
         MButton {id:settingsCategoryPicker;objectName:"settingsCategoryPicker";visible:parent.width<720
             y:settingsSearch.height+12;width:parent.width;leftAligned:true;tonal:true
-            // ExposedDropdownMenu.kt:462-463 puts one drop-down indicator at
-            // the trailing edge; the label starts at MButton's normal inset.
             text:settingsDialog.searchQuery.trim()?"Search results":settingsDialog.categories[settingsDialog.category]
             Icon {objectName:"settingsCategoryDropIndicator";name:"chevron";size:20;rotation:90;ink:Theme.text;anchors.right:parent.right;anchors.rightMargin:16;anchors.verticalCenter:parent.verticalCenter;Accessible.ignored:true }
             onClicked:settingsCategoryMenu.popup(this,0,height+4)
             MMenu {id:settingsCategoryMenu;objectName:"settingsCategoryMenu";width:settingsCategoryPicker.width
                 Repeater {model:settingsDialog.categories
-                    // The checked menu item identifies the current category.
                     MMenuItem {required property string modelData;required property int index;text:modelData;checkable:true;checked:settingsDialog.category===index;onTriggered:{settingsDialog.category=index;settingsDialog.searchQuery="";settingsScrollView.contentItem.contentY=0;}}
                 }
             }
@@ -2335,8 +1956,6 @@ ApplicationWindow {
                 y: settingsScrollView.topPadding; height: settingsScrollView.availableHeight
                 orientation: Qt.Vertical
             }
-            // A ScrollView's own Flickable is its contentItem, so that is what
-            // the wheel has to drive.
             MSmoothWheel { flick: settingsScrollView.contentItem }
             ColumnLayout {
                 id: settingsOptions; objectName: "settingsOptions"
@@ -2344,31 +1963,20 @@ ApplicationWindow {
                 ColumnLayout {
                     id: settingsGroup0; objectName:"settingsGroup0"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    // Every control term below must also appear here, or its
-                    // parent disappears before Settings can show the match.
                     property bool hasMatches: settingsDialog.matches("Navigation top bar sidebar rail destinations") || settingsDialog.matches("Appearance theme system Noctalia light dark") || settingsDialog.matches("Appearance artwork accent color") || settingsDialog.matches("Accent color source palette") || settingsDialog.matches("Ambient artwork backdrop immersive now playing") || settingsDialog.matches("Backdrop follows the music audio") || settingsDialog.matches("Album covers for music videos YouTube Apple Music") || settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content") || settingsDialog.matches("Contrast standard medium high accessibility") || settingsDialog.matches("Density compact comfortable spacing") || settingsDialog.matches("Pointer density precise mouse touch target") || settingsDialog.matches("Current view layout density grid list") || (!!app.current.id && settingsDialog.matches("Current artwork")) || settingsDialog.matches("Animated album artwork") || settingsDialog.matches("Online animated covers YouTube Apple Music") || settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover") || settingsDialog.matches("Animations") || settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===0
                     SungText {objectName:"settingsAppearanceHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Appearance";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options0;objectName:"settingsRows0";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
-                // Two arrangements of the same three destinations. The option
-                // labels name where they go, so the control needs no sentence
-                // under it explaining what a rail is; it does need its own
-                // heading, or it reads as a theme under the one below.
                 SungText { visible: settingsDialog.matches("Navigation top bar sidebar rail destinations"); text: "Navigation"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Navigation top bar sidebar rail destinations");accessibleName:"Navigation";options:[{key:false,label:"Top bar",name:"navigationTop"},{key:true,label:"Sidebar",name:"navigationSidebar"}];value:app.sidebarNavigation;onChosen:value=>app.sidebarNavigation=value}
                 SungText { visible: settingsDialog.matches("Appearance theme system Noctalia light dark"); text: "Theme"; font.pixelSize: Theme.titleMedium; typeRole: "titleMedium" }
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Appearance theme system Noctalia light dark"); accessibleName:"Theme"; options:[{key:"system",label:desktopTheme.available?"Noctalia":"System",name:"themeSystem"},{key:"light",label:"Light",name:"themeLight"},{key:"dark",label:"Dark",name:"themeDark"}]; value:app.theme; onChosen:value=>app.theme=value }
 
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"artworkAccentSwitch"; text:"Use artwork accent"; checked:app.artworkAccent; onToggled:app.artworkAccent=checked; visible:settingsDialog.matches("Appearance artwork accent color") }
-                // Navigation and Theme already use titleMedium for headings
-                // over a control; Accent color has the same job.
                 SungText {objectName:"accentColorHeading";text:"Accent color";visible:settingsDialog.matches("Accent color source palette");font.pixelSize:Theme.titleMedium;typeRole:"titleMedium";Layout.topMargin:4}
                 AccentPicker {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Accent color source palette")}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"ambientBackdropSwitch"; text:"Ambient artwork backdrop"; checked:app.ambientBackdrop; onToggled:app.ambientBackdrop=checked; visible:settingsDialog.matches("Ambient artwork backdrop immersive now playing") }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName:"backdropPulseSwitch"; text:"Backdrop follows the music"; checked:app.backdropPulse; enabled:app.ambientBackdrop; onToggled:app.backdropPulse=checked; visible:settingsDialog.matches("Backdrop follows the music audio") }
-                // Material spreads the same five palettes differently for each of
-                // its scheme variants, which is what decides how much of the
-                // cover the interface takes on.
                 SungText {text:"Color scheme";visible:settingsDialog.matches("Color scheme variant neutral tonal spot vibrant expressive content");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"colorVariantControl"
@@ -2393,9 +2001,6 @@ ApplicationWindow {
                 }
                 SungText {text:"Density";visible:settingsDialog.matches("Density compact comfortable spacing");font.pixelSize:Theme.bodyLarge;emphasized: true}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;visible:settingsDialog.matches("Density compact comfortable spacing");accessibleName:"Density";options:[{key:false,label:"Comfortable",name:"densityComfortable"},{key:true,label:"Compact",name:"densityCompact"}];value:app.compactDensity;onChosen:value=>app.compactDensity=value}
-                // Material draws its controls tighter when a precision pointer
-                // is driving them, because the 48dp minimum is a rule about
-                // disambiguating touches.
                 SungText {text:"Pointer";visible:settingsDialog.matches("Pointer density precise mouse touch target");font.pixelSize:Theme.bodyLarge;emphasized: true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"pointerControl"
@@ -2409,9 +2014,6 @@ ApplicationWindow {
                 MSettingRow {opens:true;text:"Current artwork";visible:!!app.current.id && settingsDialog.matches("Current artwork");onClicked:{settingsDialog.close();artworkControls.open();}}
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "animatedArtworkSwitch"; visible: settingsDialog.matches("Animated album artwork"); text: "Animated album artwork"; checked: app.animatedArtwork; onToggled: app.animatedArtwork=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "onlineArtworkSwitch"; visible: settingsDialog.matches("Online animated covers YouTube Apple Music"); text: "Online animated covers"; checked: app.onlineArtwork; onToggled: app.onlineArtwork=checked }
-                // The Motion layout fills the window with the animated cover.
-                // A larger one is sharper and costs more to decode; Apple's
-                // sizes and what each costs are in helper/online_artwork.py.
                 SungText {text:"Motion layout video";visible:settingsDialog.matches("Motion layout video quality auto 1080p 2K 4K animated cover");font.pixelSize:Theme.bodyLarge;emphasized:true;Layout.topMargin:4}
                 MSegmentedControl {Layout.fillWidth:true;Layout.minimumWidth:0;
                     objectName:"motionQualityControl"
@@ -2426,7 +2028,6 @@ ApplicationWindow {
                 }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "albumCoversSwitch"; visible: settingsDialog.matches("Album covers for music videos YouTube Apple Music"); text: "Album covers for music videos"; checked: app.albumCovers; onToggled: app.albumCovers=checked }
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Animations"); text: "Animations"; checked: app.motion; onToggled: app.motion=checked }
-                // Off unless chosen: some listeners want the words to hold still.
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; objectName: "posterLyricsSwitch"; visible: settingsDialog.matches("Poster-style lyrics Google Sans Flex stretch font current line"); text: "Poster-style lyrics"; checked: app.posterLyrics; onToggled: app.posterLyrics=checked }
                     }
                 }
@@ -2515,9 +2116,12 @@ ApplicationWindow {
                              {key:"saver",label:"Data saver",name:"qualitySaver"}]
                     value:app.streamingQuality; onChosen:value=>app.streamingQuality=value
                 }
+                MSettingRow {opens:true;objectName:"youtubeSignInButton";text:"Sign in";visible:!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:{settingsDialog.close();youtubeSignIn.open()}}
+                SungText {objectName:"youtubeAccountName";visible:!!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");text:"Signed in as "+app.youtubeAccount;Layout.fillWidth:true;Layout.minimumWidth:0;font.pixelSize:Theme.bodyLarge;typeRole:"bodyLarge"}
+                MSettingRow {objectName:"youtubeSignOutButton";text:"Sign out";visible:!!app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
                 MSettingRow {opens:true;objectName:"cookieButton";text:app.cookies?"Replace cookies":"Import cookies";visible:settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:window.openFileDialog("cookies")}
-                MSettingRow {text:"Remove cookies";visible:!!app.cookies && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
-                SungText { visible: settingsDialog.matches("YouTube cookies import replace remove sign in"); text: "Optional cookies.txt for tracks that require sign-in. Your library stays on this device."; wrapMode: Text.Wrap; Layout.fillWidth: true;Layout.minimumWidth:0; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
+                MSettingRow {text:"Remove cookies";visible:!!app.cookies && !app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
+                SungText { visible: settingsDialog.matches("YouTube cookies import replace remove sign in"); text: "Signing in adds your liked songs and keeps likes in step with your account. A cookies.txt also covers tracks that require sign-in. Playlists and history stay on this device."; wrapMode: Text.Wrap; Layout.fillWidth: true;Layout.minimumWidth:0; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
                     }
                 }
                 ColumnLayout {
@@ -2528,7 +2132,6 @@ ApplicationWindow {
                     SungText {objectName:"settingsPrivacyHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Privacy & data";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options4;objectName:"settingsRows4";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
                 MSwitch { Layout.fillWidth:true;Layout.minimumWidth:0; visible: settingsDialog.matches("Pause history this session privacy"); objectName: "historyPauseSwitch"; text: "Pause history this session"; checked: app.historyPaused; onToggled: app.historyPaused=checked }
-                // These settings keep played tracks on disk for offline listening.
                 MExposedDropdown { Layout.fillWidth:true;Layout.minimumWidth:0; labelSurface:Theme.high; objectName:"keepPlayedPicker"; fieldName:"keepPlayedButton"; implicitHeight:48; label:"Keep played songs offline"; visible:settingsDialog.matches("Keep played songs offline storage disk"); options:[{key:0,label:"Off",name:"keepPlayedOff"},{key:512,label:"512 MB",name:"keepPlayed512"},{key:1024,label:"1 GB",name:"keepPlayed1024"},{key:4096,label:"4 GB",name:"keepPlayed4096"},{key:16384,label:"16 GB",name:"keepPlayed16384"}]; value:app.keepPlayedMb; onChosen:key=>app.keepPlayedMb=key }
                 MSettingRow {objectName:"clearKeptSongsButton";text:"Clear kept songs · "+app.keptSongsSize;visible:app.keptSongsSize.length>0 && settingsDialog.matches("Clear kept songs offline storage");onClicked:app.clearKeptSongs()}
                 MSettingRow {objectName:"clearCacheButton";text:"Clear artwork cache";visible:settingsDialog.matches("Clear artwork cache");onClicked:app.clearCache()}
@@ -2548,7 +2151,6 @@ ApplicationWindow {
     MDialog {
         id: trimDialog; objectName: "trimDialog"; anchors.centerIn: parent
         width: 380; title: "Adjust volume"; modal: true; standardButtons: Dialog.Close
-        // The footer is MDialog's button bar, which arrives on first open.
         implicitHeight: header.implicitHeight+contentItem.implicitHeight+(footer ? footer.implicitHeight : 0)+topPadding+bottomPadding
         property var track: ({})
         property string trackId: ""
@@ -2583,18 +2185,9 @@ ApplicationWindow {
     }
     Rectangle {
         id: errorBar; objectName: "errorBar"
-        // It stands where the snackbar does, above the playback bar and any
-        // FAB (Scaffold.kt stacks the snackbar on the FAB), rather than at a
-        // fixed height that ran into the transport in narrow and immersive
-        // layouts.
         anchors.bottom: parent.bottom; anchors.bottomMargin: 16 + window.snackbarFloor; anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(window.width-48,600,errorText.implicitWidth+(app.canRetry?180:100)); height: Math.min(150,errorText.implicitHeight+32)
-        // Material has a pair of roles for this and nothing else in the app
-        // wears them: an error is the one thing on screen that should not look
-        // like everything else.
         radius: Theme.shapeLarge; color: Theme.errorContainer; visible: !!app.error && !window.modalOpen; z: 50
-        // Qt 6.8 Accessible.announce reports a changed error once. A dialog
-        // can hide the bar without making the same error a new announcement.
         Accessible.role: Accessible.AlertMessage
         Accessible.name: app.error
         property string lastAnnouncedError: ""
@@ -2610,20 +2203,11 @@ ApplicationWindow {
         MButton { anchors.right: parent.right; anchors.rightMargin: 48; anchors.verticalCenter: parent.verticalCenter; text: "Retry"; visible: app.canRetry; ink: Theme.errorContainerText; onClicked: app.retry() }
         MButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; symbol: "close"; ink: Theme.errorContainerText; tip: "Dismiss error"; onClicked: app.dismissError() }
     }
-    // Material's snackbar. It sits against the theme rather than in it, so the
-    // container and everything on it come from the inverse roles, and it takes
-    // the smallest corner on the scale rather than a panel's rounding. A
-    // snackbar can also be pushed aside, which is what the drag below is for.
     Rectangle {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 16 + window.snackbarFloor; anchors.horizontalCenter: parent.horizontalCenter; z: 40
         Behavior on anchors.bottomMargin { enabled: app.motion; NumberAnimation { duration: Theme.springFastSpatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.springFastSpatial } }
         id: toastBar; objectName: "toastBar"
-        // Snackbar.kt:603-604, ContainerMaxWidth: 600dp at most.
         width: Math.min(window.width-48,600,toastLabel.implicitWidth+(window.toastHasUndo?168:40))
-        // Material brings a component in by expanding it away from the edge it
-        // sits against rather than by scaling it, because scale reads as a
-        // change of elevation. A snackbar sits at the bottom, so it grows
-        // upwards, and what it holds is clipped by the frame on its way in.
         readonly property real restingHeight: toastLabel.lineCount>1 ? 68 : 48
         readonly property bool shown: window.toastPending && !app.error && !window.modalOpen
         height: shown ? restingHeight : 0
@@ -2653,8 +2237,6 @@ ApplicationWindow {
         MButton { id: toastDismiss; objectName: "toastDismiss"; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; symbol: "close"; tip: "Dismiss notification"; ink: Theme.inverseSurfaceText; visible: window.toastHasUndo; onClicked: window.toastPending=false }
         SungText { id: toastLabel; anchors.bottom: parent.bottom; anchors.bottomMargin: (toastBar.restingHeight-height)/2; anchors.left: parent.left; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: window.toastHasUndo?148:16; wrapMode: Text.Wrap; maximumLineCount: 2; text: window.toastText; font.pixelSize: Theme.bodyMedium; color: Theme.inverseSurfaceText }
     }
-    // SnackbarDuration.Short is 4000ms (SnackbarHost.kt:305-306); a
-    // snackbar with an action stays until it is dismissed.
     Timer { id: toastTimer; interval: 4000; running: window.toastPending && !window.toastHasUndo && !app.error && !window.modalOpen && !toastHover.hovered && !toastUndo.activeFocus && !toastDismiss.activeFocus; onTriggered: window.toastPending=false }
     Connections { target: app; function onToast(message){window.toastPending=false;window.toastText=message;window.toastPending=true;} function onTrackChanged(){if(window.coverFlying)window.cancelCoverFlight();if(window.side==="lyrics" || window.compactMode || window.immersive)app.fetchLyrics();}
         function onViewAboutToChange(){window.rememberView();if(!window.albumOpening)window.cancelAlbumFlight();}

@@ -15,31 +15,11 @@ from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 MEDIA_LIMIT = 16 * 1024 * 1024
-# Room for a few large covers beside the standard ones; the newest stay.
 CACHE_LIMIT = 256 * 1024 * 1024
-# Two sizes of animated cover. The standard one is what every surface shares,
-# small enough that the one decoder costs little beside a 360px still. The
-# large one is for the Motion layout, where the cover fills the window, and is
-# asked for only while that layout shows. It takes the largest square Apple
-# offers up to 2048, which a 1080p or 1440p window crops rather than enlarges.
 QUALITIES = {
     'standard': dict(suffix='', largest=800, target=512, bandwidth=3000000, limit=MEDIA_LIMIT, bytes='bytes',
                      richest=False, codecs=('avc1',), decoders=('h264',), shape='square'),
 }
-# Apple's H.264 ladder for a motion cover stops at 1080 square; HEVC goes on
-# to 1920 and 2160, the 2160 in three bitrates (Innerlight EP, checked
-# 2026-09). The Motion layout offers the three largest as 1080p, 2K and 4K:
-# a 2160 cover fills a 2560px window at 1.2x where a 1080 one is stretched
-# 2.4x, and costs about twice the decoding. 1080p stays H.264, which every
-# machine decodes cheaply; the others take HEVC. Each takes its richest
-# stream first and steps down whenever one would not fit the size limit.
-# The standard cover keeps the first stream listed at its size.
-#
-# Albums also carry a tall cover, 3:4, for a window taller than it is wide,
-# whose ladder runs 1078x1438 in H.264 and 1662x2216 and 2048x2732 in HEVC
-# (Innerlight EP, After Hours, Dawn FM, checked 2026-09). Its three largest
-# are the same three settings, matched by width. An album without one gets
-# its square cover instead (tall1920 falls back to 1920, and so on).
 for _size, _tall, _codecs in ((1080, 1080, ('avc1',)), (1920, 1700, ('avc1', 'hvc1')), (2160, 2048, ('avc1', 'hvc1'))):
     _decoders = ('h264', 'hevc') if 'hvc1' in _codecs else ('h264',)
     QUALITIES[str(_size)] = dict(suffix='-%d' % _size, largest=_size, target=_size, bandwidth=25000000,
@@ -60,18 +40,10 @@ def shaped(width, height, q, fallback=False):
     return 128 <= width == height <= q['largest']
 
 HOSTS = {'itunes.apple.com', 'music.apple.com', 'mvod.itunes.apple.com'}
-# A cover on Apple's image service in the shape its search API returns it. The
-# player rewrites the size segment for whatever surface draws it.
 APPLE_ART = re.compile(r'^https://is\d+-ssl\.mzstatic\.com/image/thumb/[^?#@]+/\d+x\d+bb\.(?:jpg|png|webp)$')
-# The second place to look when Apple has no album for a song. MusicBrainz
-# names the release group; the Cover Art Archive holds the picture and serves
-# it from the Internet Archive, so a redirect there is expected.
 COVER_HOSTS = {'musicbrainz.org', 'coverartarchive.org'}
 ARCHIVE_HOST = re.compile(r'^(?:[a-z0-9-]+\.)*archive\.org$')
-# MusicBrainz asks every client to identify itself and to name a contact.
 COVER_AGENT = 'Sung/0.12.0 ( https://github.com/yappologistic/Sung )'
-# Its covers are scans people uploaded, so they run from postage stamps to
-# full sleeves. Below this a video frame is the better picture of the two.
 COVER_FLOOR = 500
 
 
@@ -135,8 +107,6 @@ def image_size(data):
             at += 1
             continue
         marker = data[at + 1]
-        # The frame headers carry the dimensions; everything else is skipped by
-        # its own length, which is how the comment and thumbnail blocks pass by.
         if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
             height = int.from_bytes(data[at + 5:at + 7], 'big')
             width = int.from_bytes(data[at + 7:at + 9], 'big')
@@ -157,7 +127,6 @@ def normal(value):
 
 
 def title_key(value):
-    # Remove presentation labels only; live/remix/remaster variants remain distinct.
     return normal(re.sub(r'\s*[\[(](?:official (?:music )?(?:video|audio)|lyrics?|lyric video)[\])]\s*', ' ', str(value), flags=re.I))
 
 
@@ -179,7 +148,6 @@ def candidates(track, results):
         if not str(item.get('collectionId', '')).isdigit():
             continue
         matches.append(item)
-    # Without album metadata, do not guess between compilations or editions.
     if not album and len({normal(i.get('collectionName', '')) for i in matches}) != 1:
         return []
     unique = {str(i['collectionId']): i for i in matches}
@@ -200,8 +168,6 @@ def resolve_candidates(track, results):
         return []
     single = normal(re.sub(r'\s*-\s*Single$', '', track.get('album', ''), flags=re.I)) == title_key(track.get('title', ''))
     if album and not single:
-        # A song search can return other songs from the right album. Verify its
-        # actual track list before deciding that the requested recording is absent.
         ids = list(dict.fromkeys(str(i['collectionId']) for i in results
             if normal(i.get('artistName', '')) == artist and normal(i.get('collectionName', '')) == album
             and str(i.get('collectionId', '')).isdigit()))[:2]
@@ -217,8 +183,6 @@ def resolve_candidates(track, results):
             if found:
                 return found
         return []
-    # Singles and missing album tags may use the recording's original album.
-    # Require duration, and disambiguate using album release dates, not search order.
     if not float(track.get('seconds') or 0) > 0:
         return []
     matches = [i for i in results if candidates(dict(track, album=i.get('collectionName', '')), [i])]
@@ -306,14 +270,10 @@ def album_motion(raw, candidate, shape='square'):
     for page in payload.get('data', [])[:4]:
         for section in page.get('data', {}).get('sections', [])[:12]:
             for item in section.get('items', [])[:20]:
-                # The header credits the album's artist, which a song with a
-                # featured artist does not share: "Elderbrook & Bob Moses" on
-                # Elderbrook's Innerlight EP. Search names it separately.
                 album_artist = candidate.get('collectionArtistName') or candidate['artistName']
                 if (item.get('id') == 'album-detail-header - ' + str(candidate['collectionId'])
                         and normal(item.get('title', '')) == normal(candidate['collectionName'])
                         and [normal(x.get('title', '')) for x in item.get('subtitleLinks', [])] == [normal(album_artist)]):
-                    # An album with no animated cover carries the keys as null.
                     key, kind = ('tallVideoArtwork', 'motionDetailTall') if shape == 'tall' else ('videoArtwork', 'motionDetailSquare')
                     url = ((item.get(key) or {}).get('dictionary') or {}).get(kind, {}).get('video', '')
                     return safe_url(url) if url else ''
@@ -465,16 +425,11 @@ def lookup(req):
                            'entity': 'song', 'limit': 40, 'country': 'us'})
         matches = resolve_candidates(req, json.loads(fetch('https://itunes.apple.com/search?' + query)).get('results', []))
         for candidate in matches:
-            # The first verified match names the still cover and the album page; an
-            # animated match below replaces both with its own album's.
             if still_art(candidate):
                 result.update(art=still_art(candidate), page='https://music.apple.com/us/album/' + str(candidate['collectionId']))
                 saved['expires'] = now + 7 * 86400
                 break
         if covers and not result['art']:
-            # Apple knows nothing about a good deal of what plays here: game
-            # soundtracks, fan uploads, releases that never reached a store.
-            # MusicBrainz and its Cover Art Archive carry some of them.
             result['art'] = archive_cover(req)
             if result['art']:
                 saved['expires'] = now + 7 * 86400
@@ -507,7 +462,6 @@ def lookup(req):
                     temp = scratch / 'cover.mp4'
                     temp.write_bytes(fetch(url, q['limit']))
                     validate_movie(temp, quality)
-                    # A complete silent MP4 needs no transcoding or second decoder.
                     os.replace(temp, path)
             except HTTPError as error:
                 if error.code not in (404, 410):
@@ -517,7 +471,6 @@ def lookup(req):
                 continue
             path.touch()
             result.update(status='ready', motionArt=path.resolve().as_uri(), page=page, art=still_art(candidate) or result['art'])
-            # The other size of the same album stays valid beside this one.
             if earlier.get('albumId') == album_id:
                 saved.update({k: earlier[k] for k in (x['bytes'] for x in QUALITIES.values()) if k in earlier})
             saved.update({'albumId': album_id, q['bytes']: path.stat().st_size, 'expires': now + 7 * 86400})

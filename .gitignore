@@ -14,11 +14,13 @@
 !/assets/
 !/licenses/
 
-/src/*
-!/src/*.cpp
-!/src/*.h
-/qml/*
-!/qml/*.qml
+/src/**
+!/src/**/
+!/src/**/*.cpp
+!/src/**/*.h
+/qml/**
+!/qml/**/
+!/qml/**/*.qml
 /helper/*
 !/helper/catalog.py
 !/helper/online_artwork.py
