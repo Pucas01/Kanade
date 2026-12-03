@@ -30,7 +30,7 @@ AbstractButton {
         y: (control.height - Theme.chipHeight) / 2
         height: Theme.chipHeight
         radius: Theme.shapeSmall
-        color: control.dimmed && control.selected ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.disabledSurfaceOpacity) : control.selected ? Theme.secondaryContainer : "transparent"
+        color: control.dimmed && control.selected ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.disabledSurfaceOpacity) : control.selected ? Theme.secondaryContainer : Theme.clear(Theme.secondaryContainer)
         border.width: control.selected ? 0 : 1
         border.color: control.dimmed ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, Theme.disabledSurfaceOpacity) : Theme.outlineVariant
 

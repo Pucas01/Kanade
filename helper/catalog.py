@@ -456,11 +456,32 @@ def run(req):
             import os
             if os.path.exists(req['path']): os.remove(req['path'])
             raise
+    if op == 'refresh-cookies':
+        import os
+        fresh = req['path'] + '.new'
+        try:
+            browser_cookies({'browser': req.get('browser', ''), 'path': fresh})
+            name = account_name(account_api(fresh))
+            os.replace(fresh, req['path'])
+        except Exception:
+            if os.path.exists(fresh): os.remove(fresh)
+            raise
+        return {'account': name}
     if op == 'account':
         return {'account': account_name(account_api(req['cookies']))}
     if op == 'liked':
         data = account_api(req['cookies']).get_liked_songs(limit=min(max(int(req.get('limit', 1000)), 1), 5000))
         return {'items': clean(data.get('tracks', []), 'song', data)}
+    if op in ('library-albums', 'library-artists'):
+        api = account_api(req['cookies'])
+        if op == 'library-albums':
+            return {'items': clean(api.get_library_albums(limit=200), 'album')}
+        artists = clean(api.get_library_artists(limit=200), 'artist')
+        seen = {a['id'] for a in artists}
+        for artist in clean(api.get_library_subscriptions(limit=200), 'artist'):
+            if artist['id'] not in seen:
+                artists.append(artist)
+        return {'items': artists}
     if op == 'library-playlists':
         items = account_api(req['cookies']).get_library_playlists(limit=200)
         return {'items': clean([i for i in items if i.get('playlistId') not in ('LM', 'SE')], 'playlist')}

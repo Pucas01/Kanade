@@ -247,7 +247,7 @@ Item {
 
             background: Rectangle {
                 radius: Theme.shapeMedium
-                color: parent.ListView.isCurrentItem ? Theme.high : "transparent"
+                color: parent.ListView.isCurrentItem ? Theme.high : Theme.clear(Theme.high)
             }
 
             contentItem: MatchText {
@@ -487,7 +487,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.shapeMedium
-                color: lyricLine.hovered ? Theme.high : "transparent"
+                color: lyricLine.hovered ? Theme.high : Theme.clear(Theme.high)
 
                 MFocusRing {
                     inward: true

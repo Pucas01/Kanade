@@ -209,7 +209,7 @@ AbstractButton {
         x: (control.width - width) / 2
         y: (control.height - height) / 2
         radius: control.down ? control.sizedPressed : control.square !== (control.toggle && control.selected) ? control.sizedSquare : Theme.shapeFull(Math.min(width, height))
-        color: control.dimmed ? (control.hasContainer ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, control.tonal && control.text.length ? Theme.disabledSurfaceOpacity : Theme.disabledContainerOpacity) : "transparent") : control.filled ? Theme.primary : control.elevated ? Theme.surfaceLow : control.tonal ? (control.toggle && control.selected ? Theme.secondary : Theme.secondaryContainer) : control.selected && !control.toggle ? Theme.high : "transparent"
+        color: control.dimmed ? (control.hasContainer ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, control.tonal && control.text.length ? Theme.disabledSurfaceOpacity : Theme.disabledContainerOpacity) : "transparent") : control.filled ? Theme.primary : control.elevated ? Theme.surfaceLow : control.tonal ? (control.toggle && control.selected ? Theme.secondary : Theme.secondaryContainer) : control.selected && !control.toggle ? Theme.high : Theme.clear(Theme.secondaryContainer)
         border.color: control.outlined && !control.dimmed ? Theme.outlineVariant : control.outlined ? Qt.rgba(Theme.outlineVariant.r, Theme.outlineVariant.g, Theme.outlineVariant.b, Theme.disabledContainerOpacity) : "transparent"
         border.width: control.outlined ? control.sizedOutline : 2
 

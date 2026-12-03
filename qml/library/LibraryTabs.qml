@@ -37,10 +37,31 @@ Flickable {
         "key": "server",
         "name": "serverTab"
     }]
-    readonly property var shownEntries: app.youtubeAccount ? entries.slice(0, 2).concat([{
-        "label": "YouTube",
-        "key": "youtube",
-        "name": "youtubeTab"
+    readonly property var spotifyEntries: [{
+        "label": "Liked songs",
+        "key": "sp-liked",
+        "name": "spotifyLikedTab"
+    }, {
+        "label": "Playlists",
+        "key": "sp-playlists",
+        "name": "spotifyPlaylistsTab"
+    }, {
+        "label": "Albums",
+        "key": "sp-albums",
+        "name": "spotifyAlbumsTab"
+    }, {
+        "label": "Artists",
+        "key": "sp-artists",
+        "name": "spotifyArtistsTab"
+    }]
+    readonly property var shownEntries: app.source === "spotify" ? spotifyEntries : app.youtubeAccount ? entries.slice(0, 2).concat([{
+        "label": "Albums",
+        "key": "yt-albums",
+        "name": "youtubeAlbumsTab"
+    }, {
+        "label": "Artists",
+        "key": "yt-artists",
+        "name": "youtubeArtistsTab"
     }], entries.slice(2)) : entries
     readonly property Item selectedTab: {
         tabs.shownKey;

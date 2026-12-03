@@ -61,7 +61,7 @@ Rectangle {
                     x: content.x - destination.pad
                     y: content.y + (content.height - height) / 2
                     radius: Theme.shapeFull(height)
-                    color: destination.down || destination.visualFocus ? Qt.rgba(Theme.secondaryContainerText.r, Theme.secondaryContainerText.g, Theme.secondaryContainerText.b, Theme.pressedOpacity) : destination.hovered ? Qt.rgba(Theme.secondaryContainerText.r, Theme.secondaryContainerText.g, Theme.secondaryContainerText.b, Theme.hoverOpacity) : "transparent"
+                    color: destination.down || destination.visualFocus ? Qt.rgba(Theme.secondaryContainerText.r, Theme.secondaryContainerText.g, Theme.secondaryContainerText.b, Theme.pressedOpacity) : destination.hovered ? Qt.rgba(Theme.secondaryContainerText.r, Theme.secondaryContainerText.g, Theme.secondaryContainerText.b, Theme.hoverOpacity) : Qt.rgba(Theme.secondaryContainerText.r, Theme.secondaryContainerText.g, Theme.secondaryContainerText.b, 0)
 
                     Behavior on color {
                         ColorAnimation {

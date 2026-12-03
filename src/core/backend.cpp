@@ -181,6 +181,7 @@ Backend::Backend(QObject *parent) : QObject(parent) {
   load();
   setupServer();
   wireCider();
+  wireSpotify();
   setupFolderWatching();
 }
 Backend::~Backend() {
@@ -193,6 +194,7 @@ Backend::~Backend() {
     cancel(key);
 }
 void Backend::cancel(const QString &channel) {
+  if(channel=="catalog")m_spotifyApi.cancel();
   if(channel=="catalog"||channel=="lyrics")m_server.cancel(channel);
   if(channel=="play")m_server.cancel("audio");
   auto p = m_processes.take(channel);
@@ -275,6 +277,8 @@ void Backend::notifyError(const QString &message, const QString &retryTarget) {
            m_error.contains("bot"))
     m_error =
         "YouTube requires sign-in for this track. Import cookies in Settings.";
+  else if (m_error.contains("Unable to find 'contents'"))
+    m_error = "YouTube would not show this playlist. If it is yours, sign in again in Settings.";
   else if (m_error.contains("not available") ||
            m_error.contains("Video unavailable"))
     m_error = "This track isn’t available. Try another upload.";
@@ -366,7 +370,9 @@ void Backend::retry() {
 }
 void Backend::home() {
   QVariantMap req{{"op", "home"}};
-  if (!youtubeAccount().isEmpty())
+  if (source() == "spotify")
+    req["source"] = "spotify";
+  else if (!youtubeAccount().isEmpty())
     req["cookies"] = cookies();
   browseRequest(req, m_page != "home");
 }
@@ -378,11 +384,10 @@ void Backend::search(const QString &query, const QString &filter) {
     return;
   }
   rememberSearch(query);
-  browseRequest({{"op", "search"},
-                 {"query", query.trimmed()},
-                 {"filter", filter},
-                 {"limit", 30}},
-                m_page != "search");
+  QVariantMap req{{"op", "search"}, {"query", query.trimmed()}, {"filter", filter}, {"limit", 30}};
+  if (source() == "spotify")
+    req["source"] = "spotify";
+  browseRequest(req, m_page != "search");
 }
 void Backend::browseRequest(QVariantMap req, bool push) {
   auto op = req.value("op").toString();
@@ -397,7 +402,7 @@ void Backend::browseRequest(QVariantMap req, bool push) {
   m_request = req;
   m_busy = true;
   emit catalogChanged();
-  request("catalog", req, [this, op, extend](const QVariantMap &data) {
+  catalogRequest(req, [this, op, extend](const QVariantMap &data) {
     m_busy = false;
     if (!data.value("ok").toBool()) {
       notifyError(data.value("error").toString(), "catalog");
@@ -405,6 +410,12 @@ void Backend::browseRequest(QVariantMap req, bool push) {
       return;
     }
     const auto incoming=data.value("items").toList();
+    if(data.contains("from") && data.value("from").toInt()>0 && data.value("from").toInt()==m_results.count()){
+      m_results.append(incoming);
+      m_more=data.value("total").toInt()>m_results.count() && m_request.value("limit").toInt()<5000;
+      emit catalogChanged();
+      return;
+    }
     bool prefix=extend && incoming.size()>=m_results.count();
     for(int i=0;prefix && i<m_results.count();++i) prefix=itemId(incoming[i])==itemId(m_results.rows[i]);
     if(prefix)m_results.append(incoming.mid(m_results.count())); else m_results.assign(incoming);
@@ -425,6 +436,12 @@ void Backend::more() {
   if (!m_more || m_busy)
     return;
   auto req = m_request;
+  if (req.value("source") == "spotify" && req.value("op") == "playlist") {
+    req["offset"] = m_results.count();
+    req["limit"] = m_results.count() + 200;
+    browseRequest(req, false);
+    return;
+  }
   req["limit"] =
       req.value("limit", 30).toInt() + (m_page == "search" ? 30 : 100);
   browseRequest(req, false);
@@ -474,8 +491,12 @@ void Backend::open(const QVariantMap &item) {
   auto id = item.value("browseId", item.value("id")).toString();
   if (id.isEmpty())
     return;
+  if (kind == "playlist" || kind == "album")
+    noteRecent(item);
   QVariantMap req{{"op", op}, {"id", id}, {"title", item.value("title")}, {"limit", 100}};
-  if (kind == "playlist" && !youtubeAccount().isEmpty())
+  if (item.value("source") == "spotify")
+    req["source"] = "spotify";
+  else if (kind == "playlist" && !youtubeAccount().isEmpty())
     req["cookies"] = cookies();
   browseRequest(req);
 }
@@ -497,7 +518,7 @@ QVariantList Backend::playable(const QVariantList &items) {
   QVariantList r;
   for (const auto &i : items) {
     const auto t = i.toMap();
-    if (((isServerSource(t.value("source")) && t.value("kind")=="song" && !t.value("remoteId").toString().isEmpty() && !t.value("server").toString().isEmpty()) || !t.value("videoId").toString().isEmpty() || (t.value("id").toString().startsWith("local_") && QDir::isAbsolutePath(t.value("localPath").toString()))) &&
+    if (((SpotifyPlayer::owns(t) && t.value("kind")=="song") || (isServerSource(t.value("source")) && t.value("kind")=="song" && !t.value("remoteId").toString().isEmpty() && !t.value("server").toString().isEmpty()) || !t.value("videoId").toString().isEmpty() || (t.value("id").toString().startsWith("local_") && QDir::isAbsolutePath(t.value("localPath").toString()))) &&
         t.value("available", true).toBool())
       r.append(t);
   }
@@ -613,6 +634,14 @@ void Backend::recoverStream() {
   QTimer::singleShot(0,this,[this,token]{if(m_wantPlay && token==m_trackToken){m_media().stop();m_media().setSource({});resolveCurrent(true);}});
 }
 void Backend::resolveCurrent(bool retry) {
+  if(current().value("source")=="spotify"){
+    cancelPreparation();cancel("play");m_audioCache.reset();m_recovering=false;
+    if(m_remote && m_remoteKind!=RemoteKind::Spotify)leaveRemote();
+    m_remote=true;m_remoteKind=RemoteKind::Spotify;
+    m_spotifyPlayer.setVolume(settledVolume());
+    if(m_wantPlay){m_resolving=true;m_spotifyPlayer.play(current(),m_savedPosition);}
+    emit playbackChanged();return;
+  }
   if(current().value("source")=="cider"){
     cancelPreparation();cancel("play");m_audioCache.reset();m_recovering=false;
     if(!m_server.cider()->owns(current())){
@@ -620,7 +649,8 @@ void Backend::resolveCurrent(bool retry) {
       notifyError("Connect to Cider in Settings to play Apple Music songs.","play");
       emit playbackChanged();return;
     }
-    m_remote=true;
+    if(m_remote && m_remoteKind!=RemoteKind::Cider)leaveRemote();
+    m_remote=true;m_remoteKind=RemoteKind::Cider;
     m_server.cider()->setVolume(settledVolume());
     if(m_wantPlay){m_resolving=true;m_server.cider()->play(current(),m_savedPosition);}
     emit playbackChanged();return;
@@ -917,8 +947,8 @@ void Backend::play() {
     return;
   if (m_index < 0)
     playAt(0);
-  else if (m_remote && m_server.cider()->active())
-    m_server.cider()->resume();
+  else if (m_remote && remoteActive())
+    remoteResume();
   else if (m_media().source().isEmpty() ||
            m_media().error() != QMediaPlayer::NoError)
     resolveCurrent();
@@ -938,7 +968,7 @@ void Backend::pause() {
     m_resolving = false;
     emit playbackChanged();
   }
-  if(m_remote)m_server.cider()->pause();
+  if(m_remote)remotePause();
   m_media().pause();
 }
 void Backend::stop() {
@@ -966,7 +996,7 @@ void Backend::seek(qint64 p) {
     const qint64 window=qMax(qint64(crossfadeSeconds())*1000,qint64(2500));
     if(total<=0 || total-target>window){endCrossfade(false);clearSpare();}
   }
-  if(m_remote && m_server.cider()->active())m_server.cider()->seek(target);
+  if(m_remote && remoteActive())remoteSeek(target);
   else if(m_media().source().isEmpty()){m_savedPosition=target;emit positionChanged();}
   else m_media().setPosition(target);
   emit positionChanged();
@@ -1018,8 +1048,8 @@ void Backend::fetchLyrics() {
     if(sidecar.size()<=262144&&sidecar.open(QIODevice::ReadOnly)){const auto text=QString::fromUtf8(sidecar.read(262145));if(!Lrc::parse(text).isEmpty()){applyLyrics({{"ok",true},{"lrc",text},{"source","Local LRC"}});return;}}
   }
   m_lyricsBusy=true;emit lyricsChanged();const auto token=m_trackToken;
-  const bool apple=current().value("source")=="cider";
-  if(isServerSource(current().value("source")) && !apple){
+  const bool apple=current().value("source")=="cider" || current().value("source")=="spotify";
+  if(isServerSource(current().value("source")) && current().value("source")!="cider"){
     m_server.lyrics(current(),[this,token](const QVariantMap &data,const QString &error){if(token!=m_trackToken)return;applyLyrics(data);if(!error.isEmpty())notifyError(error);});return;
   }
   request("lyrics",{{"op",local.isEmpty()&&!apple?"lyrics":"local-lyrics"},{"id",id},{"title",current().value("title")},{"artist",current().value("artist")},{"album",current().value("album")},{"seconds",duration()/1000},{"fallback",lyricsFallback()||apple},{"lyricCache",QStandardPaths::writableLocation(QStandardPaths::CacheLocation)+"/lyrics"}},[this,id,token](const QVariantMap &data){
@@ -1062,6 +1092,7 @@ void Backend::setVolume(double v) {
 void Backend::applyOutputVolume() {
   if(!m_crossfading)activeAudio().setVolume(settledVolume());
   m_server.cider()->setVolume(settledVolume());
+  if(m_remote && m_remoteKind==RemoteKind::Spotify)m_spotifyPlayer.setVolume(settledVolume());
 }
 double Backend::trackGainDb(const QVariantMap &track) {
   bool ok=false;
@@ -1235,6 +1266,12 @@ QString Backend::sleepLabel() const {
 void Backend::copyLink(const QVariantMap &t) {
   if(isServerSource(t.value("source"))){QGuiApplication::clipboard()->setText(t.value("title").toString()+" — "+t.value("artist").toString());emit toast("Song details copied");return;}
   if(!t.value("localPath").toString().isEmpty()){QGuiApplication::clipboard()->setText(t.value("localPath").toString());emit toast("Path copied");return;}
+  if(t.value("source")=="spotify"){
+    const auto kind=t.value("kind").toString();
+    const auto id=kind=="song"?SpotifyApi::idFromUri(t.value("spotifyUri").toString()):t.value("browseId").toString();
+    QGuiApplication::clipboard()->setText("https://open.spotify.com/"+QString(kind=="song"?"track":kind)+"/"+id);
+    emit toast("Link copied");return;
+  }
   QString url = "https://music.youtube.com/";
   if (!t.value("videoId").toString().isEmpty())
     url += "watch?v=" + t.value("videoId").toString();
@@ -1273,6 +1310,7 @@ void Backend::setCookieFile(const QUrl &url) {
   cancelPreparation();m_streams.clear();
   m_settings.setValue("cookies", path);
   m_settings.remove("youtubeAccount");
+  m_settings.remove("youtubeBrowser");
   emit settingsChanged();
   emit toast("Cookies imported");
   verifyYoutubeAccount();
@@ -1286,8 +1324,11 @@ void Backend::clearCookies() {
   m_signingIn = false;m_likesPulled = {};
   m_settings.remove("cookies");
   m_settings.remove("youtubeAccount");
+  m_settings.remove("youtubeBrowser");
+  m_cookiesFresh = {};
   emit settingsChanged();
-  if (m_page == "library" && m_libraryId == "youtube")
+  m_accountPlaylists.clear();
+  if (m_page == "library" && m_libraryId.startsWith("yt-"))
     library("favorites");
 }
 QVariantList Backend::youtubeBrowsers() const {
@@ -1316,7 +1357,7 @@ void Backend::signInYoutube(const QString &browser) {
   m_signingIn = true;
   emit settingsChanged();
   request("account", {{"op", "sign-in"}, {"browser", browser}, {"path", dataPath() + "/cookies.txt"}},
-          [this](const QVariantMap &data) {
+          [this, browser](const QVariantMap &data) {
             m_signingIn = false;
             if (!data.value("ok").toBool()) {
               emit settingsChanged();
@@ -1326,25 +1367,79 @@ void Backend::signInYoutube(const QString &browser) {
             cancelPreparation();m_streams.clear();
             m_settings.setValue("cookies", dataPath() + "/cookies.txt");
             m_settings.setValue("youtubeAccount", data.value("account").toString());
+            m_settings.setValue("youtubeBrowser", browser);
+            m_cookiesFresh = QDateTime::currentDateTimeUtc();
             emit settingsChanged();
             emit toast("Signed in as " + youtubeAccount());
             pullYoutubeLikes();
+            refreshAccountPlaylists();
           });
 }
-void Backend::browseYoutubePlaylists() {
-  navigate("library", "YouTube playlists", m_page != "library", "library:youtube");
-  m_libraryId = "youtube";
+void Backend::browseYoutubeLibrary(const QString &kind) {
+  navigate("library", kind == "yt-albums" ? "Albums" : "Artists", m_page != "library", "library:" + kind);
+  m_libraryId = kind;
   m_busy = true;
   emit catalogChanged();
-  request("catalog", {{"op", "library-playlists"}, {"cookies", cookies()}}, [this](const QVariantMap &data) {
+  youtubeRequest("catalog", {{"op", kind == "yt-albums" ? "library-albums" : "library-artists"}, {"cookies", cookies()}}, [this, kind](const QVariantMap &data) {
     m_busy = false;
-    if (m_libraryId != "youtube")
+    if (m_libraryId != kind)
       return;
     if (!data.value("ok").toBool())
       notifyError(data.value("error").toString(), "catalog");
     else
       m_results.assign(data.value("items").toList());
     emit catalogChanged();
+  });
+}
+void Backend::refreshAccountPlaylists() {
+  if (youtubeAccount().isEmpty()) {
+    if (!m_accountPlaylists.isEmpty()) {
+      m_accountPlaylists.clear();
+      emit libraryChanged();
+    }
+    return;
+  }
+  youtubeRequest("accountPlaylists", {{"op", "library-playlists"}, {"cookies", cookies()}}, [this](const QVariantMap &data) {
+    if (!data.value("ok").toBool())
+      return;
+    QVariantList playlists;
+    for (const auto &v : data.value("items").toList()) {
+      auto playlist = v.toMap();
+      playlist["remote"] = true;
+      playlists.append(playlist);
+    }
+    m_accountPlaylists = playlists;
+    emit libraryChanged();
+  });
+}
+void Backend::withFreshYoutube(std::function<void()> go) {
+  const bool refreshable = !youtubeAccount().isEmpty() && !youtubeBrowser().isEmpty();
+  if (!refreshable || (m_cookiesFresh.isValid() && m_cookiesFresh.secsTo(QDateTime::currentDateTimeUtc()) < 600)) {
+    go();
+    return;
+  }
+  m_refreshWaiting.append(std::move(go));
+  if (m_refreshingCookies)
+    return;
+  m_refreshingCookies = true;
+  request("account", {{"op", "refresh-cookies"}, {"browser", youtubeBrowser()}, {"path", dataPath() + "/cookies.txt"}},
+          [this](const QVariantMap &data) {
+            m_refreshingCookies = false;
+            m_cookiesFresh = QDateTime::currentDateTimeUtc();
+            if (data.value("ok").toBool())
+              m_streams.clear();
+            else
+              emit toast("Could not refresh your YouTube sign-in. Sign in again in Settings.");
+            auto waiting = std::exchange(m_refreshWaiting, {});
+            for (const auto &step : waiting)
+              step();
+          });
+}
+void Backend::youtubeRequest(const QString &channel, const QVariantMap &args, std::function<void(const QVariantMap &)> done) {
+  const auto token = ++m_youtubeTokens[channel];
+  withFreshYoutube([this, channel, args, done, token] {
+    if (m_youtubeTokens.value(channel) == token)
+      request(channel, args, done);
   });
 }
 void Backend::verifyYoutubeAccount() {
@@ -1354,13 +1449,14 @@ void Backend::verifyYoutubeAccount() {
     m_settings.setValue("youtubeAccount", data.value("account").toString());
     emit settingsChanged();
     pullYoutubeLikes();
+    refreshAccountPlaylists();
   });
 }
 void Backend::pullYoutubeLikes() {
   if (youtubeAccount().isEmpty())
     return;
   m_likesPulled = QDateTime::currentDateTimeUtc();
-  request("likes", {{"op", "liked"}, {"cookies", cookies()}, {"limit", 2000}}, [this](const QVariantMap &data) {
+  youtubeRequest("likes", {{"op", "liked"}, {"cookies", cookies()}, {"limit", 2000}}, [this](const QVariantMap &data) {
     if (!data.value("ok").toBool()) {
       m_likesPulled = {};
       emit toast("Couldn’t sync liked songs");
@@ -1386,7 +1482,7 @@ void Backend::pullYoutubeLikes() {
   });
 }
 void Backend::rateYoutubeSong(const QString &videoId, bool liked) {
-  request("rate:" + videoId, {{"op", "rate"}, {"id", videoId}, {"liked", liked}, {"cookies", cookies()}},
+  youtubeRequest("rate:" + videoId, {{"op", "rate"}, {"id", videoId}, {"liked", liked}, {"cookies", cookies()}},
           [this](const QVariantMap &data) {
             if (!data.value("ok").toBool())
               emit toast("Couldn’t update your YouTube likes");
@@ -1464,6 +1560,7 @@ void Backend::load() {
   m_playlists = d.value("playlists").toList();
   m_sessions=d.value("sessions").toList().mid(0,20);
   m_pins = d.value("pins").toList().mid(0,24);
+  m_recentLists = d.value("recentLists").toList().mid(0,12);
   m_lyricOffsets=d.value("lyricOffsets").toMap();
   m_queue.assign(playable(d.value("queue").toList()));
   m_index = qBound(-1, d.value("index", -1).toInt(), m_queue.count() - 1);
@@ -1472,7 +1569,7 @@ void Backend::load() {
 QVariantMap Backend::libraryDocument() const {
   return {{"musicFolders",m_musicFolders},{"localTracks",m_localTracks},{"favorites", m_favorites},
           {"history", m_history},{"lastPlayed",m_lastPlayed},{"plays",m_plays},{"listeningDays",m_listeningDays},{"playlistVersions",m_playlistVersions},
-          {"sessions",m_sessions},{"playlists", m_playlists},{"pins",m_pins},{"lyricOffsets",m_lyricOffsets},
+          {"sessions",m_sessions},{"playlists", m_playlists},{"pins",m_pins},{"recentLists",m_recentLists},{"lyricOffsets",m_lyricOffsets},
           {"queue", m_queue.rows},
           {"index", m_index},{"position",position()}};
 }
@@ -1552,6 +1649,7 @@ void Backend::setVolumeStep(int percent) {
   m_settings.setValue("volumeStep",percent);emit settingsChanged();
 }
 bool Backend::isLiked(const QString &id) const {
+  if(id.startsWith("sp_"))return m_spotifyLiked.contains(id);
   if(id.startsWith("sub_") || id.startsWith("jf_"))return m_server.isStarred(id);
   for (const auto &t : m_favorites)
     if (itemId(t) == id)
@@ -1562,6 +1660,7 @@ bool Backend::liked() const {
   return isLiked(current().value("id").toString());
 }
 void Backend::toggleLike(const QVariantMap &item) {
+  if(item.value("source")=="spotify"){toggleSpotifyLike(item);return;}
   if(isServerSource(item.value("source"))){
     m_server.star(item,!m_server.isStarred(item.value("id").toString()),[this](const QVariantMap &,const QString &error){if(!error.isEmpty())notifyError(error);else if(m_page=="server"&&m_request.value("mode")=="favorites")refresh();});return;
   }
@@ -1606,7 +1705,8 @@ void Backend::library(const QString &kind) {
     m_libraryId=kind;m_results.assign(localGroups(kind));emit catalogChanged();return;
   }
   if(kind=="server"){browseServer();return;}
-  if(kind=="youtube"){browseYoutubePlaylists();return;}
+  if(kind=="yt-albums"||kind=="yt-artists"){browseYoutubeLibrary(kind);return;}
+  if(kind.startsWith("sp-")){browseSpotifyLibrary(kind);return;}
   navigate("library",
            kind == "files" ? "Local files" : kind == "mixes" ? "Mixes" : kind=="mix-recent" ? "Recently liked" : kind=="mix-rediscover" ? "Rediscover" : kind=="mix-unplayed" ? "Unplayed" :
            kind == "history"     ? "Recently played"
@@ -1616,6 +1716,8 @@ void Backend::library(const QString &kind) {
   m_libraryId = kind;
   m_results.assign(libraryRows(kind));
   emit catalogChanged();
+  if (kind == "playlists")
+    refreshAccountPlaylists();
   if (kind == "favorites" && !youtubeAccount().isEmpty() &&
       (!m_likesPulled.isValid() || m_likesPulled.secsTo(QDateTime::currentDateTimeUtc()) > 600))
     pullYoutubeLikes();
@@ -1648,6 +1750,7 @@ void Backend::openPlaylist(const QString &id) {
   for (const auto &v : m_playlists) {
     auto p = v.toMap();
     if (p.value("id") == id) {
+      noteRecent({{"kind","local"},{"id",id},{"title",p.value("title")}});
       navigate("local", p.value("title").toString(),true,"local:"+id);
       m_libraryId = id;
       m_cover=p.value("customCover").toString();
@@ -1900,6 +2003,46 @@ QVariantList Backend::pins() const {
     visible.append(item);
   }
   return visible;
+}
+void Backend::noteRecent(const QVariantMap &item) {
+  const auto kind=item.value("kind").toString(),id=item.value("browseId",item.value("id")).toString();
+  if(id.isEmpty()||item.value("title").toString().trimmed().isEmpty())return;
+  QVariantMap entry{{"kind",kind},{"id",id},{"title",item.value("title").toString().left(120)}};
+  for(const auto &key:{"browseId","art","artist","source"})if(item.contains(key))entry[key]=item.value(key).toString();
+  for(int i=0;i<m_recentLists.size();++i){const auto e=m_recentLists[i].toMap();if(e.value("kind")==kind&&e.value("id")==id){m_recentLists.removeAt(i);break;}}
+  m_recentLists.prepend(entry);
+  while(m_recentLists.size()>12)m_recentLists.removeLast();
+  emit libraryChanged();m_saveTimer.start();
+}
+QVariantList Backend::recentLists() const {
+  QVariantList out;
+  const bool spotifyMode=source()=="spotify";
+  for(const auto &v:m_recentLists){
+    auto item=v.toMap();
+    if((item.value("source")=="spotify")!=spotifyMode)continue;
+    if(item.value("kind")=="local"){
+      if(spotifyMode)continue;
+      bool found=false;
+      for(const auto &p:m_playlists)if(itemId(p)==item.value("id").toString()){
+        const auto list=p.toMap();item["title"]=list.value("title");
+        const auto tracks=list.value("tracks").toList();
+        item["art"]=!list.value("customCover").toString().isEmpty()?list.value("customCover"):tracks.isEmpty()?QVariant(QString()):tracks.first().toMap().value("art");
+        found=true;break;
+      }
+      if(!found)continue;
+    }
+    if(isPinned(item))continue;
+    out.append(item);
+  }
+  const auto &account=spotifyMode?m_spotifyPlaylists:accountPlaylists();
+  for(const auto &v:account){
+    if(out.size()>=12)break;
+    const auto item=v.toMap();const auto id=item.value("browseId",item.value("id")).toString();
+    bool known=isPinned(item);
+    for(const auto &o:out)if(o.toMap().value("id").toString()==id||o.toMap().value("browseId").toString()==id)known=true;
+    if(!known&&!id.isEmpty())out.append(item);
+  }
+  return out;
 }
 bool Backend::isPinned(const QVariantMap &item) const {
   for(const auto &p:m_pins)if(pinKey(p.toMap())==pinKey(item))return true;
@@ -2462,7 +2605,7 @@ QVariantList Backend::trackDetails(const QVariantMap &track) const {
   if(trackNumber>0)add("Track",discNumber>0?QString("%1 on disc %2").arg(trackNumber).arg(discNumber):QString::number(trackNumber));
   else if(discNumber>0)add("Disc",QString::number(discNumber));
   const auto path=track.value("localPath").toString();
-  add("Source",track.value("source")=="cider"?"Apple Music in Cider":isServerSource(track.value("source"))?"Music server":path.isEmpty()?"YouTube Music":"Local file");
+  add("Source",track.value("source")=="spotify"?"Spotify":track.value("source")=="cider"?"Apple Music in Cider":isServerSource(track.value("source"))?"Music server":path.isEmpty()?"YouTube Music":"Local file");
   const int seconds=track.value("seconds").toInt();if(seconds>0)add("Duration",QString("%1:%2").arg(seconds/60).arg(seconds%60,2,10,QChar('0')));
   if(!path.isEmpty()) {const QFileInfo file(path);add("File",path);add("Format",file.suffix().toUpper());add("Available",file.isFile()?"Yes":"File missing");if(file.isFile())add("Size",QLocale().formattedDataSize(file.size()));}
   if(track.value("id")==current().value("id") && !m_media().source().isEmpty()){
@@ -2817,7 +2960,7 @@ void Backend::trackEnded() {
   if(m_crossfading){endCrossfade(true);return;}
   if (repeat() == 2) {
     m_serverListenToken=0;
-    if(m_remote)m_server.cider()->play(current(),0);
+    if(m_remote)remotePlay(current(),0);
     else{m_media().setPosition(0);m_media().play();}
   } else if (m_remote || !finishGapless())
     next();
@@ -2825,7 +2968,7 @@ void Backend::trackEnded() {
 void Backend::leaveRemote() {
   if(!m_remote)return;
   m_remote=false;
-  m_server.cider()->release();
+  remoteRelease();
   updateOutputTap();
 }
 void Backend::wireCider() {
@@ -2835,7 +2978,7 @@ void Backend::wireCider() {
   connect(this,&Backend::settingsChanged,this,&Backend::updateOutputTap);
   connect(cider,&Cider::transportChanged,this,[this]{
     updateOutputTap();
-    if(!m_remote)return;
+    if(!m_remote || m_remoteKind!=RemoteKind::Cider)return;
     const auto *cider=m_server.cider();
     if(cider->playing()){
       m_wantPlay=true;m_stopped=false;m_resolving=false;
@@ -2849,13 +2992,13 @@ void Backend::wireCider() {
     emit positionChanged();emit playbackChanged();
   });
   connect(cider,&Cider::progressed,this,[this]{
-    if(!m_remote)return;
+    if(!m_remote || m_remoteKind!=RemoteKind::Cider)return;
     if(m_sleepAtEnd)updateSleepGain();
     considerScrobble();
   });
-  connect(cider,&Cider::finished,this,[this]{if(m_remote)trackEnded();});
+  connect(cider,&Cider::finished,this,[this]{if(m_remote && m_remoteKind==RemoteKind::Cider)trackEnded();});
   connect(cider,&Cider::failed,this,[this](const QString &message){
-    if(!m_remote)return;
+    if(!m_remote || m_remoteKind!=RemoteKind::Cider)return;
     m_wantPlay=false;m_resolving=false;m_positionTick.stop();
     notifyError(message,"play");emit playbackChanged();
   });
@@ -2874,5 +3017,5 @@ void Backend::meter(const QAudioBuffer &buffer) {
   if(m_spectrumActive){const auto bands=m_spectrum.take();if(bands!=m_audioSpectrum){m_audioSpectrum=bands;emit audioSpectrumChanged();}}
 }
 void Backend::updateOutputTap() {
-  m_outputTap.setRunning(m_remote && m_uiActive && motion() && m_server.cider()->playing());
+  m_outputTap.setRunning(m_remote && m_uiActive && motion() && remotePlaying());
 }

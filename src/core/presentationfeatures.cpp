@@ -8,7 +8,7 @@ void Backend::openStartPage(){const auto page=startPage();if(page=="files"||page
 QVariantList Backend::homeSections(bool includeHidden) const {
   if(m_page!="home")return m_sections;
   auto sections=m_sections;const auto pinned=pins();
-  if(!pinned.isEmpty())sections.prepend(QVariantMap{{"title","Pinned"},{"items",pinned}});
+  if(!pinned.isEmpty() && source()!="spotify")sections.prepend(QVariantMap{{"title","Pinned"},{"items",pinned}});
   const auto order=homeOrder(),hidden=hiddenHomeSections();
   std::stable_sort(sections.begin(),sections.end(),[&](const QVariant &a,const QVariant &b){
     const auto rank=[&](const QVariant &v){const int i=order.indexOf(v.toMap().value("title").toString());return i<0?order.size():i;};

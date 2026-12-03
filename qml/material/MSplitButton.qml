@@ -51,7 +51,7 @@ Item {
             onClicked: control.clicked()
 
             background: Rectangle {
-                color: control.filled ? Theme.primary : control.tonal ? Theme.high : "transparent"
+                color: control.filled ? Theme.primary : control.tonal ? Theme.high : Theme.clear(Theme.high)
                 topLeftRadius: control.outer
                 bottomLeftRadius: control.outer
                 topRightRadius: action.down ? control.innerPressed : control.inner
@@ -168,7 +168,7 @@ Item {
 
             background: Rectangle {
                 objectName: "splitButtonMenuShape"
-                color: control.filled ? Theme.primary : control.tonal ? Theme.high : "transparent"
+                color: control.filled ? Theme.primary : control.tonal ? Theme.high : Theme.clear(Theme.high)
                 topLeftRadius: control.menuOpen ? control.outer : reveal.down ? control.innerPressed : control.inner
                 bottomLeftRadius: topLeftRadius
                 topRightRadius: control.outer

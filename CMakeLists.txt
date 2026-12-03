@@ -26,6 +26,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     Network
     DBus
     Svg
+    WebSockets
 )
 qt_policy(SET QTP0004 NEW)
 
@@ -45,6 +46,7 @@ target_link_libraries(sung PRIVATE
     Qt6::DBus
     Qt6::Svg
     Qt6::Concurrent
+    Qt6::WebSockets
 )
 
 target_compile_options(sung PRIVATE

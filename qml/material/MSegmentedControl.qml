@@ -19,7 +19,7 @@ Item {
         }
         return -1;
     }
-    readonly property real segmentWidth: Math.max(76, options.map((option) => {
+    readonly property real segmentWidth: Math.max(76, ...options.map((option) => {
         return metrics.advanceWidth(option.label) + 52;
     }))
     readonly property real gap: 2

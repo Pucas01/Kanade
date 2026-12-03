@@ -11,6 +11,7 @@ Menu {
     property real widestItem: 0
     property bool alignToAnchorEnd: false
     property Item anchorItem: null
+    property var pointAt: null
 
     function restyle() {
         for (let i = 0; i < menu.count; ++i) {
@@ -41,9 +42,10 @@ Menu {
         widestItem = Math.ceil(widest);
     }
 
-    function openUnder(anchor) {
+    function openUnder(anchor, point) {
         anchorItem = anchor;
-        alignToAnchorEnd = true;
+        pointAt = point || null;
+        alignToAnchorEnd = !point;
         open();
     }
 
@@ -73,7 +75,11 @@ Menu {
     Component.onCompleted: restyle()
     onAboutToShow: {
         measure();
-        if (alignToAnchorEnd && anchorItem && parent) {
+        if (pointAt && anchorItem && parent) {
+            const q = anchorItem.mapToItem(parent, pointAt.x, pointAt.y);
+            x = q.x;
+            y = q.y;
+        } else if (alignToAnchorEnd && anchorItem && parent) {
             const p = anchorItem.mapToItem(parent, anchorItem.width, anchorItem.height);
             x = p.x - width;
             y = p.y;

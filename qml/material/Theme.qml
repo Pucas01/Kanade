@@ -313,6 +313,10 @@ QtObject {
     readonly property var fastEffectsCurve: springFastEffects
     readonly property var curve: springSpatial
 
+    function clear(c) {
+        return Qt.rgba(c.r, c.g, c.b, 0);
+    }
+
     function validSeed(c) {
         return c.a >= 0.999 && isFinite(c.r) && isFinite(c.g) && isFinite(c.b);
     }

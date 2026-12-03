@@ -84,6 +84,7 @@ ApplicationWindow {
     property var bulkView: null
     property var batchItems: []
     property var menuItem: ({})
+    readonly property bool menuSong: !!(menuItem.videoId || menuItem.localPath || menuItem.serverSong || (menuItem.spotifyUri && menuItem.kind === "song"))
     property int menuIndex: -1
     property bool menuQueue: false
     property string playlistAction: "create"
@@ -367,9 +368,11 @@ ApplicationWindow {
     function trackMenu(item,index,anchor,queueMode) {
         var view=anchor;
         while(view && view.sourceRows===undefined)view=view.parent;
-        if(view && view.selection.count>1 && view.sourceRows().indexOf(index)>=0){bulkView=view;bulkActions.popup(anchor,anchor.width-bulkActions.width,anchor.height+4);return;}
+        const point=anchor && anchor.contextPoint ? anchor.contextPoint : null;
+        if(anchor && anchor.contextPoint!==undefined)anchor.contextPoint=null;
+        if(view && view.selection.count>1 && view.sourceRows().indexOf(index)>=0){bulkView=view;if(point)bulkActions.popup(anchor,point.x,point.y);else bulkActions.popup(anchor,anchor.width-bulkActions.width,anchor.height+4);return;}
         batchItems=[];menuItem=item;menuIndex=index;menuQueue=queueMode;
-        actions.openUnder(anchor);
+        actions.openUnder(anchor,point);
     }
     function openMiniPlayer() {
         if(immersive)toggleImmersive();
@@ -442,7 +445,7 @@ ApplicationWindow {
     NavigationTransition { id: destinationTransition; objectName: "destinationTransition"; target: contentColumn }
     readonly property bool navigating: tabTransition.active || destinationTransition.active
     NavigationTransition { id: tabTransition; objectName: "tabTransition"; target: contentBody }
-    readonly property var libraryOrder: ["favorites","playlists","youtube","files","local-albums","local-artists","mixes","history","server"]
+    readonly property var libraryOrder: ["favorites","playlists","yt-albums","yt-artists","files","local-albums","local-artists","mixes","history","server","sp-liked","sp-playlists","sp-albums","sp-artists"]
     readonly property bool compactWindow: !atLeastMedium
     readonly property real bottomChrome: immersive
         ? (immersiveLoader.item ? immersiveLoader.item.bottomChrome : 0)
@@ -467,7 +470,7 @@ ApplicationWindow {
             destination=key
             if(key==="home")app.home()
             else if(key==="search"){app.startSearch();focusSearch();}
-            else applyLibrary("favorites")
+            else applyLibrary(app.source==="spotify"?"sp-liked":"favorites")
         })
     }
     function applyLibrary(kind) { destination="library";libraryTab=kind;localPlaylist="";side="";app.library(kind); }
@@ -626,6 +629,7 @@ ApplicationWindow {
             roomToExpand: window.atLeastExpanded
             current: window.markedDestination
             pins: app.pins
+            recents: app.recentLists
             libraryPending: app.importingLocal
             fabApplies: window.libraryAddApplies
             fabWidth: libraryFab.width; fabHeight: libraryFab.height
@@ -667,10 +671,23 @@ ApplicationWindow {
                     anchors.left: topBarLeading.right; anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     height: 56
-                    width: Math.max(0, Math.min(720, parent.width - topBarLeading.width - 12))
+                    width: Math.max(0, Math.min(720, parent.width - topBarLeading.width - 12 - (sourceSwitch.visible ? sourceSwitch.width + 16 : 0)))
+                }
+                MSegmentedControl {
+                    id: sourceSwitch
+                    objectName: "sourceSwitch"
+                    visible: app.spotify.signedIn
+                    anchors.right: topBarTrailing.visible ? topBarTrailing.left : parent.right
+                    anchors.rightMargin: topBarTrailing.visible ? 8 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    accessibleName: "Music source"
+                    options: [{key:"youtube",label:"YouTube",name:"sourceYoutube"},{key:"spotify",label:"Spotify",name:"sourceSpotify"}]
+                    value: app.source
+                    onChosen: value => app.source = value
                 }
                 Item { id: topBarCentre; anchors.fill: parent; visible: !window.sidebarNav }
                 Row {
+                    id: topBarTrailing
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     visible: !window.sidebarNav
@@ -867,7 +884,7 @@ ApplicationWindow {
                             Row {
                                 id: filterRow; spacing: 8
                                 Repeater {
-                                    model: [{label:"Songs",key:"songs"},{label:"Albums",key:"albums"},{label:"Artists",key:"artists"},{label:"Playlists",key:"playlists"},{label:"Videos",key:"videos"}]
+                                    model: app.source==="spotify" ? [{label:"Songs",key:"songs"},{label:"Albums",key:"albums"},{label:"Artists",key:"artists"},{label:"Playlists",key:"playlists"}] : [{label:"Songs",key:"songs"},{label:"Albums",key:"albums"},{label:"Artists",key:"artists"},{label:"Playlists",key:"playlists"},{label:"Videos",key:"videos"}]
                                     MChip { required property var modelData; objectName: "filter_"+modelData.key; text: modelData.label; selected: window.filter===modelData.key; onClicked: {window.filter=modelData.key;if(searchField.text.trim())app.search(searchField.text,window.filter);} }
                                 }
                             }
@@ -923,7 +940,7 @@ ApplicationWindow {
                             }
                         }
                         RowLayout {
-                            visible: !(app.page==="search" && window.compactWindow) && ((tracks.selection.count===0 && app.results.count>0 && !window.feedShowing && !(window.destination==="library" && window.libraryTab==="playlists" && !window.localPlaylist) && !!(app.results.get(0).videoId || app.results.get(0).localPath || app.results.get(0).serverSong) && (!window.artistPage || content.compactHeader)) || (app.page==="library" && app.libraryId==="files"))
+                            visible: !(app.page==="search" && window.compactWindow) && ((tracks.selection.count===0 && app.results.count>0 && !window.feedShowing && !(window.destination==="library" && window.libraryTab==="playlists" && !window.localPlaylist) && !!(app.results.get(0).videoId || app.results.get(0).localPath || app.results.get(0).serverSong || app.results.get(0).spotifyUri) && (!window.artistPage || content.compactHeader)) || (app.page==="library" && app.libraryId==="files"))
                             Layout.fillWidth: true; spacing: 12
                             MSplitButton {
                                 objectName: "collectionPlay"
@@ -936,6 +953,13 @@ ApplicationWindow {
                                     MMenuItem { objectName: "collectionQueue"; symbol: "queue"; text: "Add to queue"; enabled: app.collection.count>0; onTriggered: {const before=app.queue.count;app.enqueueCollection();if(app.queue.count>before)window.confirmQueued();} }
                                     MMenuItem { objectName: "collectionPlayNext"; symbol: "next"; text: "Play next"; enabled: app.collection.count>0; onTriggered: app.enqueueItems(app.collection.rows(),true) }
                                 }
+                            }
+                            MButton {
+                                objectName: "collectionShuffleButton"
+                                visible: app.results.count>0
+                                text: "Shuffle"; symbol: "shuffle"; tonal: true
+                                enabled: app.collection.count>1
+                                onClicked: {app.shuffle=true;app.playCollection(Math.floor(Math.random()*app.collection.count));}
                             }
                             MChip {
                                 objectName: "collectionFilterChip"
@@ -1116,6 +1140,10 @@ ApplicationWindow {
                                 onMenuRequested: (item,index,anchor)=>window.trackMenu(item,index,anchor,false)
                                 onRemoveSelected: {if(app.serverPlaylistEditable)app.removeServerRows(sourceRows());else if(window.localPlaylist)app.removePlaylistRows(window.localPlaylist,sourceRows());}
                                 onAddSelected: window.addBatch(tracks)
+                                function loadMoreIfNear() { if(app.canMore && !app.busy && tracks.count>0 && contentHeight-contentY-height<800)app.more(); }
+                                onContentYChanged: loadMoreIfNear()
+                                onContentHeightChanged: loadMoreIfNear()
+                                Connections { target: app; function onCatalogChanged() { tracks.loadMoreIfNear() } }
                                 footer: Item {
                                     width: tracks.width; height: app.canMore && tracks.count>0 ? 64 : 0
                                     MButton { objectName:"loadMoreButton"; anchors.centerIn: parent; text: app.busy ? "Loading…" : "Load more"; busy: app.busy; enabled: !app.busy; tonal: true; visible: app.canMore && tracks.count>0; onClicked: app.more() }
@@ -1126,7 +1154,7 @@ ApplicationWindow {
                                         ? Theme.spaceSmall : Theme.spaceLarge
                                     visible: app.collection.count===0 && !app.busy && !window.serverDisconnected
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; visible: !(window.compactWindow && app.page==="library" && window.libraryTab==="files"); name: app.error?"refresh":app.collection.query || app.page==="search"?"search":"library"; size: 36; ink: Theme.muted }
-                                    SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab==="youtube"?"No playlists in your account":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
+                                    SungText { objectName:app.page==="local"?"emptyPlaylistHint":"collectionEmptyMessage"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: app.collection.query ? "No matching songs" : app.error ? "Couldn’t load music" : app.page==="library" ? (window.libraryTab==="files"?"No local music yet":window.libraryTab==="history"?"Nothing played yet":window.libraryTab.startsWith("mix-")?"No matching songs yet":window.libraryTab.startsWith("sp-")?"Nothing here on Spotify yet":window.libraryTab.startsWith("yt-")?"Nothing in your YouTube library yet":"No liked songs yet") : app.page==="local" ? "Choose Add to playlist in any song’s menu" : app.page==="search" && !app.query ? "Search music" : "No results"; color: Theme.muted; font.pixelSize: window.compactWindow && app.page==="library" && window.libraryTab==="files" ? Theme.bodyMedium : Theme.bodyLarge }
                                     MButton {
                                         objectName: "emptyStateAction"; anchors.horizontalCenter: parent.horizontalCenter; tonal: true
                                         text: app.collection.query?"Clear filters":app.error && app.canRetry?"Retry":window.libraryTab==="files" && app.page==="library"?"Add music":app.page==="local"?"Find songs":"Search music"
@@ -1138,15 +1166,15 @@ ApplicationWindow {
                                 id:playlistGrid;objectName:"playlistGrid";anchors.fill:parent;clip:true;reuseItems:true;cacheBuffer:0
                                 bottomMargin: libraryFab.visible ? libraryFab.height+24 : 0
                                 visible:window.destination==="library"&&window.libraryTab==="playlists"&&!window.localPlaylist&&app.viewMode==="grid"
-                                model:visible?app.playlists:[];cellWidth:width/Math.max(2,Math.floor(width/Theme.gridCell));
+                                model:visible?app.playlists.concat(app.accountPlaylists):[];cellWidth:width/Math.max(2,Math.floor(width/Theme.gridCell));
                                 Behavior on cellWidth {id:playlistGridWidthBehavior;enabled:app.motion && playlistGrid.visible;NumberAnimation {objectName:"playlistGridWidthMotion";duration:Theme.springSpatialMs;easing.type:Easing.BezierSpline;easing.bezierCurve:Theme.springSpatial}}
                                 cellHeight:cellWidth+56
                                 ScrollBar.vertical:MScrollBar {}
                                 MSmoothWheel { flick: playlistGrid }
                                 delegate:ArtCard {required property var modelData;width:playlistGrid.cellWidth-16
-                                    track:Object.assign({},modelData,{kind:"local",art:modelData.customCover||"",artworks:modelData.customCover?[]:modelData.artworks})
+                                    track:modelData.remote?modelData:Object.assign({},modelData,{kind:"local",art:modelData.customCover||"",artworks:modelData.customCover?[]:modelData.artworks})
                                     openHandler:window.openCollection
-                                    MButton {anchors.left:parent.left;anchors.top:parent.top;anchors.margins:8;symbol:"more";tonal:true;tip:"Playlist actions";onClicked:{window.editPlaylistId=modelData.id;playlistName.text=modelData.title;playlistActions.popup(this,width-playlistActions.width,height+4);}}
+                                    MButton {visible:!modelData.remote;anchors.left:parent.left;anchors.top:parent.top;anchors.margins:8;symbol:"more";tonal:true;tip:"Playlist actions";onClicked:{window.editPlaylistId=modelData.id;playlistName.text=modelData.title;playlistActions.popup(this,width-playlistActions.width,height+4);}}
                                 }
                                 Column {
                                     anchors.centerIn:parent;spacing:Theme.spaceLarge;visible:playlistGrid.count===0
@@ -1158,19 +1186,19 @@ ApplicationWindow {
                             ListView {
                                 id: localPlaylists; anchors.fill: parent; clip: true; spacing: 8
                                 visible: window.destination==="library"&&window.libraryTab==="playlists"&&!window.localPlaylist&&app.viewMode!=="grid"
-                                model: app.playlists
+                                model: app.playlists.concat(app.accountPlaylists)
                                 MSmoothWheel { flick: localPlaylists }
                                 delegate: Rectangle {
                                     required property var modelData; width: localPlaylists.width; height:app.viewCompactDensity?64:76; radius: Theme.shapeLarge; color: Theme.container
                                     RowLayout {
                                         anchors.fill: parent; anchors.margins: 12; spacing: 12
-                                        AbstractButton { Layout.preferredWidth: 48; Layout.preferredHeight: 48; focusPolicy: Qt.StrongFocus; Accessible.name: "Open "+modelData.title; contentItem: PlaylistCover { artworks: modelData.artworks || [] } background: Item { MFocusRing { targetRadius: Theme.shapeMedium; visible: parent.parent.visualFocus } } onClicked: {window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} }
-                                        AbstractButton { Layout.fillWidth: true; Layout.fillHeight: true; focusPolicy: Qt.StrongFocus; Accessible.name: modelData.title; background: Item { MFocusRing { targetRadius: Theme.shapeSmall; visible: parent.parent.visualFocus } } onClicked: {window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} contentItem: Column { spacing: 4; SungText { text: modelData.title; font.pixelSize: Theme.bodyLarge; width: parent.width } SungText { text: modelData.smart?"Smart playlist":window.countText(modelData.count); color: Theme.muted; font.pixelSize: Theme.bodySmall } } }
-                                        MButton { symbol: "more"; tip: "Playlist actions"; onClicked: {window.editPlaylistId=modelData.id;playlistName.text=modelData.title;playlistActions.popup(this,width-playlistActions.width,height+4);} }
+                                        AbstractButton { Layout.preferredWidth: 48; Layout.preferredHeight: 48; focusPolicy: Qt.StrongFocus; Accessible.name: "Open "+modelData.title; contentItem: PlaylistCover { artworks: modelData.remote ? [modelData.art] : (modelData.artworks || []) } background: Item { MFocusRing { targetRadius: Theme.shapeMedium; visible: parent.parent.visualFocus } } onClicked: {if(modelData.remote){window.openCollection(modelData,null);return;}window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} }
+                                        AbstractButton { Layout.fillWidth: true; Layout.fillHeight: true; focusPolicy: Qt.StrongFocus; Accessible.name: modelData.title; background: Item { MFocusRing { targetRadius: Theme.shapeSmall; visible: parent.parent.visualFocus } } onClicked: {if(modelData.remote){window.openCollection(modelData,null);return;}window.localPlaylist=modelData.id;app.openPlaylist(modelData.id);} contentItem: Column { spacing: 4; SungText { text: modelData.title; font.pixelSize: Theme.bodyLarge; width: parent.width } SungText { text: modelData.remote?"YouTube playlist":modelData.smart?"Smart playlist":window.countText(modelData.count); color: Theme.muted; font.pixelSize: Theme.bodySmall } } }
+                                        MButton { visible: !modelData.remote; symbol: "more"; tip: "Playlist actions"; onClicked: {window.editPlaylistId=modelData.id;playlistName.text=modelData.title;playlistActions.popup(this,width-playlistActions.width,height+4);} }
                                     }
                                 }
                                 Column {
-                                    anchors.centerIn: parent; spacing: 16; visible: app.playlists.length===0
+                                    anchors.centerIn: parent; spacing: 16; visible: app.playlists.length+app.accountPlaylists.length===0
                                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "library"; size: 36; ink: Theme.muted }
                                     SungText { anchors.horizontalCenter: parent.horizontalCenter; text: "No playlists yet"; color: Theme.muted; font.pixelSize: Theme.bodyLarge }
                                     MButton { anchors.horizontalCenter: parent.horizontalCenter; text: "New playlist"; symbol: "plus"; filled: true; onClicked: {window.playlistAction="create";playlistName.clear();playlistDialog.open();} }
@@ -1689,7 +1717,68 @@ ApplicationWindow {
                     MButton { symbol: "radio"; tip: "Start radio"; enabled: !!app.current.videoId; onClicked: app.radio(app.current) }
                     MButton { symbol: "more"; tip: "Track actions"; enabled: app.currentIndex>=0; onClicked: window.trackMenu(app.current,app.currentIndex,this,true) }
                 }
-                RowLayout { Layout.fillWidth: true; MButton { symbol: app.volume>0?"volume":"mute"; tip: app.volume>0?"Mute":"Unmute"; onClicked: window.toggleMute() } SeekBar { volumeMode: true; Layout.fillWidth: true } }
+                MDivider { Layout.fillWidth: true; visible: nowScroll.rows.length > 0 }
+                GridLayout {
+                    objectName: "nowDetails"; Layout.fillWidth: true; columns: 2; columnSpacing: 16; rowSpacing: 8
+                    visible: nowScroll.rows.length > 0
+                    Repeater {
+                        model: nowScroll.rows
+                        delegate: Item {
+                            required property var modelData
+                            Layout.columnSpan: 2; Layout.fillWidth: true; implicitHeight: Math.max(rowLabel.implicitHeight, rowValue.implicitHeight)
+                            SungText { id: rowLabel; width: 96; text: modelData.label; color: Theme.muted; font.pixelSize: Theme.labelMedium; labelRole: true }
+                            SungText { id: rowValue; x: 112; width: parent.width - 112; text: modelData.value; font.pixelSize: Theme.bodyMedium; wrapMode: Text.Wrap }
+                        }
+                    }
+                }
+                MButton { objectName: "nowAllDetails"; text: "All track details"; visible: app.currentIndex >= 0; onClicked: trackDetails.inspect(app.current) }
+                RowLayout {
+                    Layout.fillWidth: true; Layout.topMargin: 8; visible: nowScroll.upNext.length > 0
+                    SungText { text: "Up next"; Layout.fillWidth: true; font.pixelSize: Theme.titleSmall; typeRole: "titleSmall" }
+                    MButton { objectName: "nowOpenQueue"; text: "Queue (" + app.queue.count + ")"; onClicked: { window.queueTab = "next"; window.side = "queue" } }
+                }
+                Repeater {
+                    model: nowScroll.upNext
+                    delegate: AbstractButton {
+                        required property var modelData
+                        objectName: "nowUpNext_" + modelData.index
+                        Layout.fillWidth: true; implicitHeight: 56; focusPolicy: Qt.StrongFocus
+                        Accessible.name: "Play " + (modelData.track.title || "")
+                        onClicked: app.playAt(modelData.index)
+                        background: Rectangle { radius: Theme.shapeMedium; color: Theme.text; opacity: parent.down ? Theme.pressedOpacity : parent.hovered || parent.visualFocus ? Theme.hoverOpacity : 0 }
+                        contentItem: RowLayout {
+                            spacing: 12
+                            Artwork { Layout.preferredWidth: 40; Layout.preferredHeight: 40; url: modelData.track.art || ""; radius: Theme.shapeSmall; pixels: 96 }
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 0
+                                SungText { Layout.fillWidth: true; text: modelData.track.title || ""; elide: Text.ElideRight; font.pixelSize: Theme.bodyMedium }
+                                SungText { Layout.fillWidth: true; text: modelData.track.artist || ""; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.bodySmall }
+                            }
+                            MButton { symbol: "close"; tip: "Remove from queue"; onClicked: app.removeQueueRows([modelData.index]) }
+                        }
+                    }
+                }
+            }
+            property var rows: []
+            property var upNext: []
+            function refresh() {
+                const wanted = ["Album", "Year", "Genre", "Source", "Duration", "Playback codec", "Playback bitrate"];
+                rows = app.currentIndex >= 0 ? app.trackDetails(app.current).filter(d => wanted.indexOf(d.label) >= 0) : [];
+                const next = [];
+                for (let i = app.currentIndex + 1; i <= app.currentIndex + 8 && app.currentIndex >= 0 && i < app.queue.count; ++i)
+                    next.push({index: i, track: app.queue.get(i)});
+                upNext = next;
+            }
+            Component.onCompleted: refresh()
+            Connections {
+                target: app
+                function onTrackChanged() { nowScroll.refresh() }
+                function onQualityChanged() { nowScroll.refresh() }
+                function onPlaybackChanged() { nowScroll.refresh() }
+            }
+            Connections {
+                target: app.queue
+                function onCountChanged() { nowScroll.refresh() }
             }
         }
     }
@@ -1738,16 +1827,16 @@ ApplicationWindow {
     }
     MMenu {
         id: actions; objectName: "trackActions"
-        MMenuItem { text: "Open"; visible: !(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: app.open(window.menuItem) }
-        MMenuItem { objectName: "playKeepQueueAction"; symbol: "play"; text: "Play now, keep queue"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: app.playKeepingQueue(window.menuItem) }
-        MMenuItem { symbol: "next"; text: "Play next"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: app.enqueue(window.menuItem,true) }
-        MMenuItem { symbol: "queue"; text: "Add to queue"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: app.enqueue(window.menuItem) }
+        MMenuItem { text: "Open"; visible: !window.menuSong; onTriggered: app.open(window.menuItem) }
+        MMenuItem { objectName: "playKeepQueueAction"; symbol: "play"; text: "Play now, keep queue"; visible: window.menuSong; onTriggered: app.playKeepingQueue(window.menuItem) }
+        MMenuItem { symbol: "next"; text: "Play next"; visible: window.menuSong; onTriggered: app.enqueue(window.menuItem,true) }
+        MMenuItem { symbol: "queue"; text: "Add to queue"; visible: window.menuSong; onTriggered: app.enqueue(window.menuItem) }
         MMenuItem { symbol: "radio"; text: "Start radio"; visible: !!window.menuItem.videoId; onTriggered: app.radio(window.menuItem) }
-        MMenuItem { objectName: "trimAction"; symbol: "volume"; text: "Adjust volume\u2026"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: trimDialog.adjust(window.menuItem) }
-        MDivider { visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); height: visible ? implicitHeight : 0 }
-        MMenuItem { symbol: "heart"; text: app.isLiked(window.menuItem.id || "")?"Remove from liked songs":"Like song"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: app.toggleLike(window.menuItem) }
-        MMenuItem { objectName: "trackDetailsAction"; symbol: "more"; text: "Track details"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: trackDetails.inspect(window.menuItem) }
-        MMenuItem { symbol: "plus"; text: "Add to playlist"; visible: !!(window.menuItem.videoId || window.menuItem.localPath || window.menuItem.serverSong); onTriggered: addPlaylistDialog.open() }
+        MMenuItem { objectName: "trimAction"; symbol: "volume"; text: "Adjust volume\u2026"; visible: window.menuSong; onTriggered: trimDialog.adjust(window.menuItem) }
+        MDivider { visible: window.menuSong; height: visible ? implicitHeight : 0 }
+        MMenuItem { symbol: "heart"; text: app.isLiked(window.menuItem.id || "")?"Remove from liked songs":"Like song"; visible: window.menuSong; onTriggered: app.toggleLike(window.menuItem) }
+        MMenuItem { objectName: "trackDetailsAction"; symbol: "more"; text: "Track details"; visible: window.menuSong; onTriggered: trackDetails.inspect(window.menuItem) }
+        MMenuItem { symbol: "plus"; text: "Add to playlist"; visible: window.menuSong; onTriggered: addPlaylistDialog.open() }
         MMenuItem { symbol: "chevron"; text: "Go to artist"; visible: !!window.menuItem.artistId; onTriggered: app.open(window.relatedItem(window.menuItem,"artist")) }
         MMenuItem { text: "Artwork…"; visible: window.menuItem.id===app.current.id && !!app.current.id; onTriggered: artworkControls.open() }
         MMenuItem { symbol: "disc"; text: "Go to album"; visible: !!window.menuItem.albumId; onTriggered: app.open(window.relatedItem(window.menuItem,"album")) }
@@ -2156,7 +2245,7 @@ ApplicationWindow {
                 ColumnLayout {
                     id: settingsGroup3; objectName:"settingsGroup3"
                     Layout.fillWidth:true;Layout.minimumWidth:0; spacing:12
-                    property bool hasMatches: settingsDialog.matches("Music server library Subsonic Jellyfin Cider Apple Music") || settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate")
+                    property bool hasMatches: settingsDialog.matches("Music server library Subsonic Jellyfin Cider Apple Music") || settingsDialog.matches("YouTube cookies import replace remove sign in") || settingsDialog.matches("YouTube streaming quality standard data saver bitrate") || settingsDialog.matches("Spotify sign in client id account")
                     visible: settingsDialog.searchQuery.trim() ? hasMatches : settingsDialog.category===4
                     SungText {objectName:"settingsConnectionsHeading";heading: true;visible:!!settingsDialog.searchQuery.trim();text:"Connections";font.pixelSize:Theme.titleLarge;emphasized: true;Layout.bottomMargin:8}
                     ColumnLayout {id:options3;objectName:"settingsRows3";Layout.fillWidth:true;Layout.minimumWidth:0;spacing:12
@@ -2177,6 +2266,20 @@ ApplicationWindow {
                 MSettingRow {opens:true;objectName:"cookieButton";text:app.cookies?"Replace cookies":"Import cookies";visible:settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:window.openFileDialog("cookies")}
                 MSettingRow {text:"Remove cookies";visible:!!app.cookies && !app.youtubeAccount && settingsDialog.matches("YouTube cookies import replace remove sign in");onClicked:app.clearCookies()}
                 SungText { visible: settingsDialog.matches("YouTube cookies import replace remove sign in"); text: "Signing in adds your liked songs and keeps likes in step with your account. A cookies.txt also covers tracks that require sign-in. Playlists and history stay on this device."; wrapMode: Text.Wrap; Layout.fillWidth: true;Layout.minimumWidth:0; color: Theme.muted; font.pixelSize: Theme.bodyMedium }
+                SungText {objectName:"spotifyGroupHeading"; visible: settingsDialog.matches("Spotify sign in client id account"); text: "Spotify"; font.pixelSize: Theme.labelLarge; labelRole: true; color: Theme.muted; Layout.topMargin: 12 }
+                MSettingRow {opens:true; objectName:"spotifyDashboardButton"; text:"Open Spotify dashboard"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:Qt.openUrlExternally("https://developer.spotify.com/dashboard")}
+                MTextField {objectName:"spotifyClientId"; Layout.fillWidth:true; Layout.minimumWidth:0; label:"Client ID"; text:app.spotify.clientId; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); enabled:!app.spotify.busy; supporting:"From your app on developer.spotify.com/dashboard"; onEditingFinished:app.spotify.setClientId(text)}
+                SungText {objectName:"spotifyRedirectHint"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Register this redirect URI on the app, with Web API ticked: "+app.spotify.redirectUri; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
+                MSettingRow {objectName:"spotifyCopyRedirect"; text:"Copy redirect URI"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.copyRedirectUri()}
+                MSettingRow {objectName:"spotifySignInButton"; text:app.spotify.busy?"Waiting for browser, tap to cancel":"Sign in with Spotify"; visible:!app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.busy?app.spotify.cancel():app.spotify.signIn()}
+                SungText {objectName:"spotifyAccountName"; visible:app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); text:"Signed in as "+app.spotify.account+(app.spotify.product && app.spotify.product!=="premium"?" ("+app.spotify.product+", Premium is needed to play)":""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; font.pixelSize:Theme.bodyLarge; typeRole:"bodyLarge"}
+                MSettingRow {objectName:"spotifySignOutButton"; text:"Sign out of Spotify"; visible:app.spotify.signedIn && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.spotify.signOut()}
+                SungText {objectName:"spotifyStatus"; visible:!!app.spotify.status && settingsDialog.matches("Spotify sign in client id account"); text:app.spotify.status; wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
+                MSettingRow {opens:true; objectName:"spotifySoloistKeyPage"; text:"Open Soloist key page"; visible:soloistKey.visible; onClicked:Qt.openUrlExternally("https://developer.spotify.com/dashboard/soloist")}
+                MTextField {id:soloistKey; objectName:"spotifySoloistKey"; Layout.fillWidth:true; Layout.minimumWidth:0; label:"Soloist key"; echoMode:TextInput.Password; visible:app.spotify.signedIn && (!app.soloist.installed || !app.soloist.keySaved) && !app.soloist.busy && settingsDialog.matches("Spotify sign in client id account"); supporting:"From developer.spotify.com/dashboard/soloist"}
+                MSettingRow {objectName:"spotifySoloistSetup"; text:"Download and start Soloist"; visible:soloistKey.visible; enabled:soloistKey.text.trim().length>0; onClicked:{app.soloist.setup(soloistKey.text);soloistKey.clear()}}
+                MSettingRow {objectName:"spotifySoloistToggle"; text:app.soloist.enabled?"Stop Soloist":"Start Soloist"; visible:app.spotify.signedIn && app.soloist.installed && app.soloist.keySaved && !app.soloist.busy && settingsDialog.matches("Spotify sign in client id account"); onClicked:app.soloist.enabled?app.soloist.stop():app.soloist.start()}
+                SungText {objectName:"spotifySoloistStatus"; visible:app.spotify.signedIn && !!app.soloist.status && settingsDialog.matches("Spotify sign in client id account"); text:app.soloist.status+(app.soloist.state==="installing" && app.soloist.progress>0 && app.soloist.progress<1 ? " "+Math.round(app.soloist.progress*100)+"%" : ""); wrapMode:Text.Wrap; Layout.fillWidth:true; Layout.minimumWidth:0; color:Theme.muted; font.pixelSize:Theme.bodyMedium}
                     }
                 }
                 ColumnLayout {

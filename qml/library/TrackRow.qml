@@ -46,6 +46,7 @@ ItemDelegate {
 
     signal dismissRequested()
     signal menuRequested(var item, int index, var anchor)
+    property var contextPoint: null
 
     function pointerInside(item) {
         const p = item.mapFromItem(pointer, pointer.mouseX, pointer.mouseY);
@@ -180,8 +181,10 @@ ItemDelegate {
             titleLabel.dismissTooltip();
             supportLabel.dismissTooltip();
             if (mouse.button === Qt.RightButton) {
-                if (row.track.kind !== "smart")
+                if (row.track.kind !== "smart") {
+                    row.contextPoint = pointer.mapToItem(row, mouse.x, mouse.y);
                     row.menuRequested(row.track, row.rowIndex, row);
+                }
 
                 return ;
             }
@@ -249,7 +252,7 @@ ItemDelegate {
             }
         }
         onDoubleClicked: (mouse) => {
-            if (!(mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))
+            if (mouse.button === Qt.LeftButton && !(mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))
                 row.clicked();
 
         }
@@ -281,7 +284,7 @@ ItemDelegate {
         topRightRadius: topLeftRadius
         bottomLeftRadius: wholeShape ? stateCorner : row.lastInRun ? Theme.listActive : Theme.listRest
         bottomRightRadius: bottomLeftRadius
-        color: row.carried ? Theme.primaryContainer : row.selected ? Theme.secondaryContainer : row.motionRaised ? Theme.container : row.active ? Theme.high : row.hovered ? Theme.container : row.segmented ? Theme.container : "transparent"
+        color: row.carried ? Theme.primaryContainer : row.selected ? Theme.secondaryContainer : row.motionRaised ? Theme.container : row.active ? Theme.high : row.hovered ? Theme.container : row.segmented ? Theme.container : Theme.clear(Theme.container)
         border.width: row.keyboardCurrent ? Theme.focusRingWidth : 0
         border.color: Theme.focusRing
 

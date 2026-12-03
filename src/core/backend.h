@@ -19,6 +19,10 @@
 #include "core/collectionview.h"
 #include "app/playbacknotifier.h"
 #include "servers/musicserver.h"
+#include "spotify/soloist.h"
+#include "spotify/spotifyapi.h"
+#include "spotify/spotifyauth.h"
+#include "spotify/spotifyplayer.h"
 #include "audio/offlinestore.h"
 #include "servers/scrobbler.h"
 #include <QElapsedTimer>
@@ -41,7 +45,7 @@ public:
     if(role==Qt::UserRole+2) return CollectionView::folder(rows[i.row()].toMap());
     if(role==Qt::UserRole+1) {
       const auto t=rows[i.row()].toMap();
-      return t.value("source") == "cider" ? "Apple Music" : isServerSource(t.value("source")) ? "Music server" : !t.value("localPath").toString().isEmpty() ? "Local files" : "YouTube Music";
+      return t.value("source") == "spotify" ? "Spotify" : t.value("source") == "cider" ? "Apple Music" : isServerSource(t.value("source")) ? "Music server" : !t.value("localPath").toString().isEmpty() ? "Local files" : "YouTube Music";
     }
     return {};
   }
@@ -81,6 +85,9 @@ signals:
 class Backend : public QObject {
   Q_OBJECT
   Q_PROPERTY(MusicServer *server READ server CONSTANT)
+  Q_PROPERTY(SpotifyAuth *spotify READ spotify CONSTANT)
+  Q_PROPERTY(Soloist *soloist READ soloist CONSTANT)
+  Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
   Q_PROPERTY(bool serverPlaylistEditable READ serverPlaylistEditable NOTIFY catalogChanged)
   Q_PROPERTY(QVariantMap serverRequest READ serverRequest NOTIFY catalogChanged)
   Q_PROPERTY(bool importingLocal READ importingLocal NOTIFY localImportChanged)
@@ -202,10 +209,12 @@ class Backend : public QObject {
   Q_PROPERTY(bool lyricsBusy READ lyricsBusy NOTIFY lyricsChanged)
   Q_PROPERTY(QVariantList playlists READ playlists NOTIFY libraryChanged)
   Q_PROPERTY(QVariantList pins READ pins NOTIFY libraryChanged)
+  Q_PROPERTY(QVariantList recentLists READ recentLists NOTIFY libraryChanged)
   Q_PROPERTY(QVariantMap collectionItem READ collectionItem NOTIFY catalogChanged)
   Q_PROPERTY(bool liked READ liked NOTIFY libraryChanged)
   Q_PROPERTY(QString cookies READ cookies NOTIFY settingsChanged)
   Q_PROPERTY(QString youtubeAccount READ youtubeAccount NOTIFY settingsChanged)
+  Q_PROPERTY(QVariantList accountPlaylists READ accountPlaylists NOTIFY libraryChanged)
   Q_PROPERTY(bool youtubeSigningIn READ youtubeSigningIn NOTIFY settingsChanged)
   Q_PROPERTY(QString streamingQuality READ streamingQuality WRITE setStreamingQuality NOTIFY settingsChanged)
   Q_PROPERTY(int keepPlayedMb READ keepPlayedMb WRITE setKeepPlayedMb NOTIFY settingsChanged)
@@ -231,6 +240,10 @@ public:
   bool spectrumActive() const {return m_spectrumActive;}
   void setSpectrumActive(bool active);
   MusicServer *server() {return &m_server;}
+  SpotifyAuth *spotify() {return &m_spotify;}
+  Soloist *soloist() {return &m_soloist;}
+  QString source() const {return m_settings.value("source","youtube").toString()=="spotify" && m_spotify.signedIn() ? "spotify" : "youtube";}
+  void setSource(const QString &value);
   QString serverArtwork() const {return m_serverArtwork;}
   bool serverPlaylistEditable() const {return m_page=="server" && m_request.value("mode")=="playlist" && m_request.value("editable").toBool();}
   QVariantMap serverRequest() const {return m_page=="server"?m_request:QVariantMap{};}
@@ -302,20 +315,20 @@ public:
   QVariantMap current() const { return m_queue.get(m_index); }
   int currentIndex() const { return m_index; }
   bool playing() const {
-    if (m_remote) return m_server.cider()->playing();
+    if (m_remote) return remotePlaying();
     return m_media().playbackState() == QMediaPlayer::PlayingState;
   }
   bool externalPlayback() const { return m_remote; }
   QString coverPlayId() const { return m_coverPlayId; }
   bool resolving() const { return m_resolving; }
-  bool buffering() const { return m_wantPlay && (m_resolving || (m_remote && m_server.cider()->starting()) || m_media().mediaStatus()==QMediaPlayer::LoadingMedia || m_media().mediaStatus()==QMediaPlayer::StalledMedia || m_media().mediaStatus()==QMediaPlayer::BufferingMedia); }
+  bool buffering() const { return m_wantPlay && (m_resolving || (m_remote && remoteStarting()) || m_media().mediaStatus()==QMediaPlayer::LoadingMedia || m_media().mediaStatus()==QMediaPlayer::StalledMedia || m_media().mediaStatus()==QMediaPlayer::BufferingMedia); }
   qint64 position() const {
-    if (m_remote && m_server.cider()->active()) return m_server.cider()->position();
+    if (m_remote && remoteActive()) return remotePosition();
     return m_media().source().isEmpty() ? m_savedPosition : m_media().position();
   }
   qint64 duration() const {
     if (m_index < 0 && m_media().playbackState() == QMediaPlayer::StoppedState) return 0;
-    if (m_remote && m_server.cider()->duration() > 0) return m_server.cider()->duration();
+    if (m_remote && remoteDuration() > 0) return remoteDuration();
     return m_media().duration() > 0
                ? m_media().duration()
                : current().value("seconds").toLongLong() * 1000;
@@ -461,6 +474,7 @@ public:
   QString cookies() const { return m_settings.value("cookies").toString(); }
   QString youtubeAccount() const { return cookies().isEmpty() ? QString() : m_settings.value("youtubeAccount").toString(); }
   bool youtubeSigningIn() const { return m_signingIn; }
+  QVariantList accountPlaylists() const { return youtubeAccount().isEmpty() ? QVariantList() : m_accountPlaylists; }
   QString streamingQuality() const { const auto v=m_settings.value("streamingQuality","standard").toString();return v=="saver"?v:"standard"; }
   void setStreamingQuality(const QString &value) { if(streamingQuality()==value || (value!="saver" && value!="standard"))return;m_settings.setValue("streamingQuality",value);emit settingsChanged(); }
   int keepPlayedMb() const {return qBound(0,m_settings.value("keepPlayedMb",1024).toInt(),65536);}
@@ -498,6 +512,9 @@ public:
   bool lyricsBusy() const { return m_lyricsBusy; }
   QVariantList playlists() const;
   QVariantList pins() const;
+  QVariantList recentLists() const;
+  void noteRecent(const QVariantMap &item);
+  void refreshSpotifyPlaylists();
   QVariantMap collectionItem() const;
   Q_INVOKABLE bool isPinned(const QVariantMap &item) const;
   Q_INVOKABLE void togglePin(const QVariantMap &item);
@@ -599,6 +616,7 @@ signals:
   void positionChanged();
   void lyricIndexChanged();
   void settingsChanged();
+  void sourceChanged();
   void libraryChanged();
   void lyricsChanged();
   void audioDevicesChanged();
@@ -614,7 +632,16 @@ signals:
 
 private:
   void verifyYoutubeAccount();
-  void browseYoutubePlaylists();
+  void browseYoutubeLibrary(const QString &kind);
+  void withFreshYoutube(std::function<void()> go);
+  void youtubeRequest(const QString &channel, const QVariantMap &args, std::function<void(const QVariantMap &)> done);
+  QString youtubeBrowser() const { return m_settings.value("youtubeBrowser").toString(); }
+  QDateTime m_cookiesFresh;
+  bool m_refreshingCookies = false;
+  QList<std::function<void()>> m_refreshWaiting;
+  QHash<QString, quint64> m_youtubeTokens;
+  void refreshAccountPlaylists();
+  QVariantList m_accountPlaylists;
   void pullYoutubeLikes();
   void rateYoutubeSong(const QString &videoId, bool liked);
   bool m_signingIn = false;
@@ -643,6 +670,11 @@ private:
   void serverBrowseRequest(QVariantMap request,bool push=true,bool append=false);
   void setupServer();
   MusicServer m_server;
+  SpotifyAuth m_spotify;
+  Soloist m_soloist;
+  SpotifyApi m_spotifyApi{&m_spotify};
+  SpotifyPlayer m_spotifyPlayer{&m_soloist, &m_spotifyApi};
+  QSet<QString> m_spotifyLiked;
   OfflineStore m_offline;
   QString m_serverArtwork;
   std::shared_ptr<QTemporaryDir> m_serverArtDirectory;
@@ -714,6 +746,7 @@ private:
   QMediaDevices m_devices;
   QVariantList m_lyricLines;
   mutable QHash<QPair<QRgb,QString>,QVariantMap> m_schemes;
+  QVariantList m_recentLists, m_spotifyPlaylists;
   QVariantList m_sections, m_favorites, m_history, m_playlists, m_back, m_pins;
   Entries m_recent;
   void refreshRecentlyPlayed();
@@ -775,6 +808,22 @@ private:
   QMediaPlayer m_deckA, m_deckB;
   bool m_usingB = false;
   bool m_remote = false;
+  enum class RemoteKind { Cider, Spotify };
+  RemoteKind m_remoteKind = RemoteKind::Cider;
+  bool remotePlaying() const { return m_remoteKind == RemoteKind::Spotify ? m_spotifyPlayer.playing() : m_server.cider()->playing(); }
+  bool remoteStarting() const { return m_remoteKind == RemoteKind::Spotify ? m_spotifyPlayer.starting() : m_server.cider()->starting(); }
+  bool remoteActive() const { return m_remoteKind == RemoteKind::Spotify ? m_spotifyPlayer.active() : m_server.cider()->active(); }
+  qint64 remotePosition() const { return m_remoteKind == RemoteKind::Spotify ? m_spotifyPlayer.position() : m_server.cider()->position(); }
+  qint64 remoteDuration() const { return m_remoteKind == RemoteKind::Spotify ? m_spotifyPlayer.duration() : m_server.cider()->duration(); }
+  void remotePlay(const QVariantMap &track, qint64 from) { if (m_remoteKind == RemoteKind::Spotify) m_spotifyPlayer.play(track, from); else m_server.cider()->play(track, from); }
+  void remotePause() { if (m_remoteKind == RemoteKind::Spotify) m_spotifyPlayer.pause(); else m_server.cider()->pause(); }
+  void remoteResume() { if (m_remoteKind == RemoteKind::Spotify) m_spotifyPlayer.resume(); else m_server.cider()->resume(); }
+  void remoteSeek(qint64 milliseconds) { if (m_remoteKind == RemoteKind::Spotify) m_spotifyPlayer.seek(milliseconds); else m_server.cider()->seek(milliseconds); }
+  void remoteRelease() { if (m_remoteKind == RemoteKind::Spotify) m_spotifyPlayer.release(); else m_server.cider()->release(); }
+  void wireSpotify();
+  void catalogRequest(const QVariantMap &request, Callback done);
+  void browseSpotifyLibrary(const QString &kind);
+  void toggleSpotifyLike(const QVariantMap &item);
   OutputTap m_outputTap;
   QMediaPlayer &m_media() { return m_usingB ? m_deckB : m_deckA; }
   const QMediaPlayer &m_media() const { return m_usingB ? m_deckB : m_deckA; }
